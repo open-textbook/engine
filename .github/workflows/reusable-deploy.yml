@@ -1,0 +1,114 @@
+name: reusable deploy
+
+# One build, one deploy, shared by every site in the organisation.
+#
+# The caller keeps only what is genuinely its own: the Worker name, the files it
+# must add to the built site, and any job it needs to run first. Everything else
+# (checkout, the engine Action, the artifact, wrangler) lives here, so the four
+# sites cannot drift apart.
+#
+# A pull request builds and stops. A push to the caller's default branch builds
+# and deploys into the `production` environment.
+on:
+  workflow_call:
+    inputs:
+      worker:
+        description: Worker name declared in the caller's wrangler.jsonc
+        required: true
+        type: string
+      command:
+        description: Engine command; `all` means plan through lint
+        required: false
+        type: string
+        default: all
+      environment:
+        required: false
+        type: string
+        default: production
+      deploy:
+        description: Whether a push may deploy
+        required: false
+        type: boolean
+        default: true
+      copy-into-site:
+        description: Newline-separated `src:dst` pairs copied into site/ before deploy
+        required: false
+        type: string
+        default: ""
+      timeout-minutes:
+        required: false
+        type: number
+        default: 30
+    secrets:
+      CLOUDFLARE_API_TOKEN:
+        required: true
+      CLOUDFLARE_ACCOUNT_ID:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # `command: all` runs plan, scaffold, booklet, one pipeline build per book,
+      # portal, search, verify and lint, and fails the job on the first failure.
+      - name: Build with the textbook engine
+        uses: open-textbook/engine@v1
+        with:
+          root: "."
+          command: ${{ inputs.command }}
+
+      - name: Copy extra files into the built site
+        if: inputs.copy-into-site != ''
+        env:
+          PAIRS: ${{ inputs.copy-into-site }}
+        run: |
+          set -euo pipefail
+          while IFS=: read -r src dst; do
+            [ -n "${src// /}" ] || continue
+            mkdir -p "site/$(dirname "$dst")"
+            cp "$src" "site/$dst"
+            echo "site/$dst <- $src"
+          done <<< "$PAIRS"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: site
+          path: site
+          retention-days: 1
+          if-no-files-found: error
+
+  deploy:
+    name: deploy
+    needs: build
+    if: inputs.deploy && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # Catches the copy-paste failure that would put one site's content on
+      # another site's domain: the caller's claim must match its own config.
+      - name: The Worker name matches wrangler.jsonc
+        run: |
+          set -euo pipefail
+          grep -Eq "\"name\"[[:space:]]*:[[:space:]]*\"${{ inputs.worker }}\"" wrangler.jsonc \
+            || { echo "wrangler.jsonc does not declare the Worker ${{ inputs.worker }}"; exit 1; }
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: site
+          path: site
+
+      - uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy
