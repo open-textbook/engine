@@ -1,0 +1,48 @@
+name: ci
+
+# The engine's own check. The content gate runs where the content is, in each
+# site repository, because it needs a site root and books. What can only be
+# proved here is that the package builds, the kit compiles and the Action image
+# builds and imports.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: package and image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Install build tooling
+        run: npm install
+
+      - name: Compile the figure kit and the tools
+        run: npm run build
+
+      - name: The kit output is committed and matches its source
+        run: git diff --exit-code -- assets/figures
+
+      - name: Build the Action image
+        run: docker build -t engine:ci .
+
+      - name: The image carries the engine and its data
+        run: |
+          docker run --rm --entrypoint python engine:ci -c "
+          import textbook, textbook.roots, pathlib
+          data = pathlib.Path(textbook.__file__).parent / '_engine'
+          assert (data / 'themes').is_dir(), 'themes missing from the image'
+          assert (data / 'assets').is_dir(), 'assets missing from the image'
+          print('engine image ok')
+          "
