@@ -1,0 +1,12 @@
+name: Build textbook site
+description: Run the open-textbook engine build against a site checkout.
+inputs:
+  root:
+    description: Site root holding collection.yaml, relative to the workspace.
+    default: "."
+  command:
+    description: all, or one of plan, scaffold, booklet, pipeline, portal, search, verify, lint.
+    default: "all"
+runs:
+  using: docker
+  image: Dockerfile

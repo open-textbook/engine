@@ -1,0 +1,82 @@
+# Glass: a glassmorphism developer OS — near-black with a cool green cast, lime
+# and teal. A **vivid** group. Both members are authored here.
+#
+# The other vivid direction on the table was a holographic blue-violet with
+# violet and cyan. This bundle takes the green-and-teal one instead: Neon already
+# owns the violet-magenta-cyan triangle, so a second violet-and-cyan group would
+# repeat it, while a cool green page pairs with Phosphor's warm amber as its
+# opposite. Lime carries the accent, teal the link.
+#
+# The dark member is the direction: a near-black page with a cool green cast,
+# lime and teal surfaces, and a lighter code panel, like a translucent developer
+# shell. The light member is deliberately derived: a mint-white page and a
+# teal-green accent, so the daylight page keeps the cool cast without the glow.
+#
+# Typography carries the shell: the display face is monospace.
+
+id: glass
+title: Glass
+description: >-
+  Cool and sleek, with green and lime.
+
+# `fixed:` here because a vivid bundle IS its colour. The subject tint composes
+# into a bundle by default, which is right for the calm themes — the subject
+# identifies itself without shouting — but it meant the book's blue arrived in
+# the middle of an amber, a violet or a lime palette: the booklet button and bar,
+# the search chips, and the current-page link in the sidebar were all
+# `--tb-book-accent` while everything around them was this theme. The landing
+# page still carries the book's tint on its card, which is where the subject is
+# the point.
+fixed: [accent, accent_light, accent_dark, accent_ink, link]
+mood: vivid
+family: Glass
+provenance:
+  light:
+    name: Daybreak
+    source: house
+    original: true
+    note: >-
+      Authored in this repository as the readable light counterpart of the
+      Shell member, not an inversion of it. The lime and teal are darkened to
+      text inks on a mint-white page.
+  dark:
+    name: Shell
+    source: house
+    original: true
+    note: >-
+      Authored in this repository: a near-black page with a cool green cast, a
+      lime accent and a teal link.
+typography:
+  body: 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif'
+  display: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
+  mono: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
+light:
+  paper: "#f2faf6"
+  ink: "#10221c"
+  ink_soft: "#476058"
+  ink_lighter: "#74887e"
+  rule: "#d8e8e0"
+  accent: "#0e7254"
+  accent_light: "#2fa27c"
+  accent_dark: "#0a5c43"
+  accent_ink: "#ffffff"
+  link: "#0a6f6f"
+  code_bg: "#e6f2ec"
+  fig_warn: "#b0402a"
+  fig_good: "#35751a"
+  fig_grid: "#71837a"
+dark:
+  paper: "#08120f"
+  ink: "#d8f5e8"
+  ink_soft: "#a0c4b4"
+  ink_lighter: "#6f8f82"
+  rule: "#1c2e28"
+  accent: "#6ef0a0"
+  accent_light: "#98ffc0"
+  accent_dark: "#3fbf78"
+  accent_ink: "#04100b"
+  link: "#40e0d0"
+  code_bg: "#030907"
+  fig_warn: "#ff8a6a"
+  fig_good: "#b4ff6e"
+  fig_grid: "#5f8074"

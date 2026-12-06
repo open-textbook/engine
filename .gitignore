@@ -13,6 +13,9 @@ var/
 site/
 dist/
 build/
+tools/dist/
+src/textbook/_version.py
+*.egg-info/
 .venv/
 node_modules/
 __pycache__/

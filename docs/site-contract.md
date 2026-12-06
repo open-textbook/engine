@@ -1,0 +1,133 @@
+# The site contract
+
+The engine is a Python package and a Docker action. A site is a directory tree it
+builds. This document is the interface between them: what the engine supplies, what
+a site supplies, and how the two are combined.
+
+## Site layout
+
+```
+collection.yaml          # title, base_url, themes, layouts, qualifications, books
+books/<id>/              # one directory per book
+  book.yaml, curriculum.yaml, sources.yaml, docs/, problems/, booklet/
+assets/figures/*.js      # the site's own figures, by slug
+assets/figures/src/*.ts  # their TypeScript sources
+assets/data/             # data files the site's figures read
+external_refs:           # optional, in collection.yaml (see below)
+```
+
+`collection.yaml` is the marker that identifies a site root.
+
+## Root discovery
+
+Every module CLI accepts `--root <path>`. Without it the engine uses
+`TEXTBOOK_ROOT`, then walks up from the current directory to the nearest
+`collection.yaml`. There is no fallback to the engine's own location: a build with
+no site root fails.
+
+```bash
+python -m textbook.plan --root /srv/site
+python -m textbook.pipeline --root /srv/site --book a-level-maths --profile a-level
+```
+
+## Assets are an overlay
+
+The engine ships the design system and the figure kit:
+
+```
+assets/stylesheets/  assets/settings/  assets/icons/  assets/offline/
+assets/search/       assets/booklet/   assets/sw.js
+assets/figures/kit.js, assets/figures/kit/, assets/figures/src/kit/
+themes/
+```
+
+A site may place a file at any of those relative paths. The build resolves each
+asset from the site first and the engine second, so a site file wins. For a whole
+directory, the engine's tree is copied first and the site's tree on top. Nothing
+about this is hard-coded per book.
+
+The figure loader (`assets/figures/figures.js`), the kernel runtimes and the
+`assets/figures/src/` tree are engine-owned; a site's `assets/figures/*.js` are its
+own shared figures, by filename slug.
+
+## Cross-repository references
+
+A site that does not hold the proof book or the class map declares where they are:
+
+```yaml
+external_refs:
+  proofs:
+    base_url: https://maths.open-textbook.org/proofs/
+    manifest: https://maths.open-textbook.org/proofs.yaml
+  classes:
+    base_url: https://maths.open-textbook.org/numerical-methods/
+```
+
+`:::prove <id>` reads the manifest when the local proof book is absent, so it still
+knows each proof's title and which qualifications it belongs to. The manifest may
+be an HTTP(S) URL, a `file:` URL, or a path relative to the site root (useful for
+an offline or pre-deploy build). `:::class <slug>` links to
+`<classes.base_url>/<slug>/`; because that declaration carries no manifest, the
+link takes the slug as its title and has no signature note. A local proof book or
+class map always wins over `external_refs`.
+
+A site without `external_refs` keeps the engine's default behaviour: local books
+only, with `/proofs` and `/numerical-methods` as the fallback URLs.
+
+## Commands
+
+The module CLIs are unchanged:
+
+| Command | What it does |
+| --- | --- |
+| `python -m textbook.plan` | lists books and profiles; `--configs` or `--generated` |
+| `python -m textbook.scaffold` | writes missing docs stubs and generated CSS |
+| `python -m textbook.booklet` | renders booklet data to MathML |
+| `python -m textbook.pipeline` | renders one book profile to `site/<book>/` |
+| `python -m textbook.portal` | writes the deployment root |
+| `python -m textbook.search` | builds the one Pagefind index over `site/` |
+| `python -m textbook.verify` | checks the problem banks |
+| `python -m textbook.lint` | checks voice and structure |
+
+`scripts/check.sh [site-root]` runs the whole chain against that site.
+
+## The action
+
+`action.yml` is a Docker action with two inputs:
+
+| Input | Default | Meaning |
+| --- | --- | --- |
+| `root` | `.` | site root, relative to the workspace |
+| `command` | `all` | `all`, or one command name |
+
+`command: all` runs, in order: `plan`, `scaffold`, `booklet`, one `pipeline` build
+per book and profile in `collection.yaml`, `portal`, `search`, `verify`, `lint`.
+Any failure exits non-zero.
+
+```yaml
+- uses: open-textbook/engine@v1
+  with:
+    root: .
+```
+
+The image carries Python 3.12, Node 22, KaTeX, Pagefind and the engine. It has no
+Rust, Playwright or solver toolchain.
+
+## Installing the engine
+
+A site pins a tag:
+
+```toml
+dependencies = [
+  "textbook @ git+https://github.com/open-textbook/engine@v1.0.0",
+]
+```
+
+The wheel includes the Python package, the core assets, themes and tools. The
+version is the engine repository's own git tag.
+
+## What the engine does not own
+
+A site owns `collection.yaml`, `books/`, its own figures and data, and any asset
+override. The engine never writes a book's authored pages; the scaffold only fills
+a stub that carries its own marker.
