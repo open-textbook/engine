@@ -40,10 +40,13 @@ on:
         type: number
         default: 30
     secrets:
+      # Optional, so a pull request can still build when it has no credentials
+      # (a fork, or a repository that has not been given the org secrets yet).
+      # The deploy job is the only thing that needs them.
       CLOUDFLARE_API_TOKEN:
-        required: true
+        required: false
       CLOUDFLARE_ACCOUNT_ID:
-        required: true
+        required: false
 
 permissions:
   contents: read
