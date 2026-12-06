@@ -566,7 +566,7 @@ def footer() -> str:
     <nav class="footer__links" aria-label="About this site">
       <a href="/terms/">Terms of use</a>
       <a href="/acknowledgements/">Acknowledgements</a>
-      <a href="{html.escape(legal.CONTACT_URL, quote=True)}">Report a mistake</a>
+      <a href="{html.escape(legal.contact_url(), quote=True)}">Report a mistake</a>
     </nav>
     <p class="footer__fine">Built {date.today().year} · static, no account, nothing to install.</p>
   </div>

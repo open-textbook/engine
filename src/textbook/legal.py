@@ -33,9 +33,44 @@ from dataclasses import dataclass, field
 from . import book as books
 from . import yamlio
 
-LAST_UPDATED = "21 October 2026"
+LAST_UPDATED = "6 December 2026"
 
-CONTACT_URL = "https://github.com/leonpjvaughan/Open.Textbook/issues/new"
+DEFAULT_CONTACT_URL = "https://github.com/open-textbook/portal/issues/new"
+
+DEFAULT_CODE_LICENCE = {
+    "name": "GNU Affero General Public License, version 3 or later",
+    "url": "https://github.com/open-textbook/engine/blob/main/LICENSE",
+}
+
+
+def contact_url() -> str:
+    """Where a reader reports a mistake, from ``collection.yaml`` if it says."""
+    value = books.load_collection().get("contact_url")
+    return value if isinstance(value, str) and value else DEFAULT_CONTACT_URL
+
+
+def _licence_entry(key: str, default: dict[str, str] | None = None) -> dict[str, str]:
+    """One licence as ``{name, url}``, from ``collection.yaml``.
+
+    The collection decides its licences, because they cover every book in it and
+    a licence that is written in code drifts from the one in ``LICENSE``. A
+    plain string is a name with no URL, which is still worth printing.
+    """
+    value = books.load_collection().get(key)
+    if isinstance(value, str) and value.strip():
+        return {"name": value.strip(), "url": ""}
+    if isinstance(value, dict):
+        name = str(value.get("name") or "").strip()
+        url = str(value.get("url") or "").strip()
+        if name:
+            return {"name": name, "url": url}
+    return dict(default) if default else {"name": "", "url": ""}
+
+
+def _licence_html(key: str, fallback: str, default: dict[str, str] | None = None) -> str:
+    entry = _licence_entry(key, default)
+    name = entry["name"] or fallback
+    return _link(entry["url"], name) if entry["url"] else html.escape(name)
 
 COURSE_SUMMARY = "Using this book alongside your course"
 STANDALONE_SUMMARY = "Using this book"
@@ -185,14 +220,10 @@ def terms_html() -> str:
     invent a company, a registered address, a paid service or an email route
     that the project does not have.
     """
-    report = _link(CONTACT_URL, "report a mistake")
-    licence = _link(
-        "https://github.com/leonpjvaughan/Open.Textbook/blob/main/LICENSE",
-        "CC BY 4.0",
-    )
-    code_licence = _link(
-        "https://github.com/leonpjvaughan/Open.Textbook/blob/main/LICENSE-CODE",
-        "MIT Licence",
+    report = _link(contact_url(), "report a mistake")
+    licence = _licence_html("licence", "the collection licence")
+    code_licence = _licence_html(
+        "code_licence", "the engine licence", DEFAULT_CODE_LICENCE
     )
     return "\n".join(
         [
@@ -273,7 +304,7 @@ def terms_html() -> str:
             "you live.</p>",
             "<h2>Contact</h2>",
             f"<p>To {report} or ask about these terms, use the project's GitHub page: "
-            f'{_link(CONTACT_URL, "github.com/leonpjvaughan/Open.Textbook/issues")}. '
+            f'{_link(contact_url(), contact_url().replace("https://", "").removesuffix("/new"))}. '
             "That route needs a free GitHub account. The project has no email "
             "address.</p>",
         ]
@@ -411,7 +442,11 @@ def acknowledgements_html() -> str:
     compiled from ``books/<id>/sources.yaml``, so a source added to a book
     reaches this page without a second edit.
     """
-    report = _link(CONTACT_URL, "report a mistake or an omission")
+    report = _link(contact_url(), "report a mistake or an omission")
+    licence = _licence_html("licence", "the collection licence")
+    code_licence = _licence_html(
+        "code_licence", "the engine licence", DEFAULT_CODE_LICENCE
+    )
     lines: list[str] = [
         '<p class="legal__updated">Compiled from every book\'s '
         "<code>sources.yaml</code>.</p>",
@@ -421,9 +456,9 @@ def acknowledgements_html() -> str:
         "</div>",
         "<h2>The books</h2>",
         "<p>Open.Textbook is written and assembled by Leon Vaughan. The text and "
-        "figures are licensed under CC BY 4.0. The engine is licensed under the MIT "
-        "Licence. The sources below remain the property of their authors and "
-        "publishers, and keep their own terms.</p>",
+        f"figures are licensed under {licence}. The engine is licensed under "
+        f"{code_licence}. The sources below remain the property of their authors "
+        "and publishers, and keep their own terms.</p>",
     ]
     for entry in _book_sources():
         lines.append('<section class="ack__book">')
