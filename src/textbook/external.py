@@ -64,7 +64,17 @@ def _manifest_data(source: str) -> dict:
     parsed = urllib.parse.urlparse(source)
     if parsed.scheme in ("http", "https"):
         try:
-            with urllib.request.urlopen(source, timeout=20) as response:  # noqa: S310
+            request = urllib.request.Request(
+                source,
+                headers={
+                    # Cloudflare answers 403 to the agent urllib sends by
+                    # default, so a manifest behind the CDN looked unreachable
+                    # from CI while it answered from a shell.
+                    "User-Agent": "open-textbook-engine (+https://open-textbook.org)",
+                    "Accept": "application/yaml,text/yaml,*/*",
+                },
+            )
+            with urllib.request.urlopen(request, timeout=20) as response:  # noqa: S310
                 return yamlio.load(response.read().decode("utf-8")) or {}
         except (urllib.error.URLError, OSError, ValueError) as error:
             # A manifest that is not deployed yet must not stop a build: the
