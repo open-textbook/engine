@@ -806,8 +806,10 @@
     font-size: 0.85rem;
   }
   .bk-chips { display: flex; gap: 0.3rem; }
-  .bk-chips[hidden], .bk-field[hidden] { display: none; }
-  .bk-chip {
+  .bk-chips[hidden], .bk-field[hidden], .bk-order[hidden] { display: none; }
+  .bk-order { display: flex; gap: 0.3rem; }
+  .bk-chip,
+  .bk-order__btn {
     font-size: 0.75rem;
     padding: 0.2rem 0.5rem;
     min-width: 1.5rem;
@@ -818,7 +820,8 @@
     color: var(--tb-ink-soft);
     cursor: pointer;
   }
-  .bk-chip[aria-pressed="true"] {
+  .bk-chip[aria-pressed="true"],
+  .bk-order__btn[aria-pressed="true"] {
     background: var(--tb-accent);
     border-color: var(--tb-accent);
     color: var(--tb-accent-ink);
@@ -906,6 +909,8 @@
     gap: 0.5rem;
   }
   .bk-item__name { font-size: 0.8rem; font-weight: 600; color: var(--tb-ink-soft); }
+  .bk-item__where { font-size: 0.7rem; color: var(--tb-ink-soft); opacity: 0.8; margin-right: auto; }
+  .bk-item__where::before { content: "· "; }
   .bk-item__formula {
     overflow-x: auto;
     overflow-y: hidden;
