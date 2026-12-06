@@ -1,0 +1,33 @@
+open-textbook/engine
+Copyright (C) 2026 Leon Vaughan
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU Affero General Public License as published by the Free
+Software Foundation, either version 3 of the License, or (at your option) any
+later version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+FOR A PARTICULAR PURPOSE. See the GNU Affero General Public License for more
+details.
+
+You should have received a copy of the GNU Affero General Public License along
+with this program. If not, see <https://www.gnu.org/licenses/>.
+
+## Third-party components
+
+The engine, and the container image built from it, include third-party
+components under their own licences. The GNU Affero General Public License does
+not replace those licences, and their notices must travel with any
+redistribution of the image.
+
+The authoritative list is the resolved dependency set of the engine package and
+of its build toolchain, which the lock files pin. A component whose licence
+cannot be combined with the GNU Affero General Public License must not be
+added, and the build fails on one.
+
+## The books
+
+The books built with the engine are not covered by this licence. They are
+licensed under Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+International, in the repository that holds them.
