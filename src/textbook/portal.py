@@ -620,8 +620,8 @@ def search_block() -> str:
     works, which is a book's own contents.
     """
     all_books = books.discover_books()
-    first = all_books[0]
-    browse = f"/{first.deploy_path(first.default_profile.id)}/"
+    first = all_books[0] if all_books else None
+    browse = f"/{first.deploy_path(first.default_profile.id)}/" if first else "/"
     return f"""<div class="masthead__search" data-pagefind-ignore>
   <search class="tb-search tb-search--portal" data-search hidden>
     <label class="tb-search__label" for="portal-search">Search all books</label>
@@ -777,8 +777,10 @@ def main() -> int:
     args = parser.parse_args()
     roots.apply_root(args)
     all_books = books.discover_books()
-    if not all_books:
-        print("ERROR: no books found under books/", file=sys.stderr)
+    if not all_books and not (books.repo_root() / "books").is_dir():
+        # A landing site may legitimately hold no books, but a missing books/
+        # directory means the site root is wrong, which is worth failing on.
+        print("ERROR: no books found and no books/ directory", file=sys.stderr)
         return 1
 
     site().mkdir(parents=True, exist_ok=True)

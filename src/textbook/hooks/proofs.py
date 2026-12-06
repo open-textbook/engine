@@ -68,10 +68,19 @@ def on_page_markdown(markdown, page, config):
         proof_id = match.group(1)
         entry = entries.get(proof_id)
         if entry is None:
-            raise ValueError(
-                f"proofs: unknown proof '{proof_id}' in {page.file.src_path} "
-                f"(known: {', '.join(sorted(entries)) or 'none'})"
-            )
+            if entries:
+                raise ValueError(
+                    f"proofs: unknown proof '{proof_id}' in {page.file.src_path} "
+                    f"(known: {', '.join(sorted(entries))})"
+                )
+            # Nothing to check against: the proof book belongs to another site
+            # and its manifest is not reachable yet. A link to where the proof
+            # will be is honest; failing the build is not, because the page is
+            # correct and the remote deployment is simply later.
+            entry = {
+                "url": f"{proofbook.base_url(config)}/{proof_id}/",
+                "title": "",
+            }
         used.add(proof_id)
         return render(entry, proofbook.beyond_course(entry, qualification_id))
 

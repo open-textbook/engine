@@ -18,6 +18,8 @@ offline.
 
 from __future__ import annotations
 
+import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 from functools import lru_cache
@@ -61,8 +63,18 @@ def proofs_manifest() -> str:
 def _manifest_data(source: str) -> dict:
     parsed = urllib.parse.urlparse(source)
     if parsed.scheme in ("http", "https"):
-        with urllib.request.urlopen(source, timeout=20) as response:  # noqa: S310
-            return yamlio.load(response.read().decode("utf-8")) or {}
+        try:
+            with urllib.request.urlopen(source, timeout=20) as response:  # noqa: S310
+                return yamlio.load(response.read().decode("utf-8")) or {}
+        except (urllib.error.URLError, OSError, ValueError) as error:
+            # A manifest that is not deployed yet must not stop a build: the
+            # reference still renders as a link to its base URL, without titles.
+            print(
+                f"warning: {source} is unreachable ({error}); "
+                "cross-site references will link by base URL only",
+                file=sys.stderr,
+            )
+            return {}
     if parsed.scheme == "file":
         path = Path(urllib.request.url2pathname(parsed.path))
     else:
