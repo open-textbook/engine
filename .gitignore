@@ -1,0 +1,27 @@
+# Local secrets — never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+.wrangler/
+var/
+
+# Build output & caches
+site/
+dist/
+build/
+.venv/
+node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+__marimo__/
+.serena/
+.pi/
+.od/
+.od-skills/
