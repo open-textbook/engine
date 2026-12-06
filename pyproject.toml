@@ -1,0 +1,57 @@
+[project]
+name = "textbook"
+# The engine repository's own tag is the version.
+dynamic = ["version"]
+description = "Shared engine for the open-textbook.org textbooks"
+requires-python = ">=3.12"
+dependencies = [
+    "PyYAML>=6.0.2",
+    "sympy==1.14.0",
+    # Used by textbook.pipeline, which renders Markdown without a site
+    # generator. Declaring them here keeps the engine honest about what it
+    # imports and lets it be installed on its own.
+    "markdown>=3.11.3",
+    "pymdown-extensions>=10.2",
+    "antlr4-python3-runtime==4.11",
+]
+
+[project.scripts]
+textbook-action = "textbook.action:main"
+
+[build-system]
+requires = ["hatchling", "hatch-vcs"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+source = "vcs"
+
+[tool.hatch.version.raw-options]
+fallback_version = "0.0.0"
+
+[tool.hatch.build.hooks.vcs]
+version-file = "src/textbook/_version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/textbook"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"assets" = "textbook/_engine/assets"
+"themes" = "textbook/_engine/themes"
+"tools" = "textbook/_engine/tools"
+
+[tool.hatch.build]
+# Non-Python assets the engine needs at runtime: the KaTeX renderer and the
+# page templates. Present in source, so an editable install finds them.
+include = [
+    "src/textbook/js/*.mjs",
+    "src/textbook/css/*.css",
+    "src/textbook/templates/*.html",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-m 'not browser'"
+markers = [
+  "browser: drives a real browser over the built site; slow, deselected by default",
+]
