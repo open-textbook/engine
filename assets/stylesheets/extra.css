@@ -908,8 +908,10 @@
   .bk-item__name { font-size: 0.8rem; font-weight: 600; color: var(--tb-ink-soft); }
   .bk-item__formula {
     overflow-x: auto;
-    padding: 0.2rem 0 0.1rem;
+    overflow-y: hidden;
+    padding: 0.35rem 0 0.25rem;
     font-size: 1.2em;
+    line-height: 1.7;
   }
   .bk-item__note { margin: 0.2rem 0 0; font-size: 0.78rem; color: var(--tb-ink-soft); }
   /* Square label, not a pill: booklet group tags match the portal's flat labels. */
@@ -1452,6 +1454,7 @@
     box-sizing: border-box;
     max-width: min(100%, var(--tb-measure));
     overflow-x: auto;
+    overflow-y: hidden;
   }
 
   .md-typeset details > summary {
@@ -1464,6 +1467,12 @@
     .md-typeset math[display="block"] {
       max-width: 100%;
       overflow-x: auto;
+      /* Setting one axis to auto makes the other auto too, so a tall fraction drew a
+         vertical scrollbar. Only the horizontal scroll is wanted. */
+      overflow-y: hidden;
+    }
+    .md-typeset math[display="block"] {
+      padding-block: 0.6em;
     }
   }
 
