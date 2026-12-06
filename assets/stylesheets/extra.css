@@ -806,6 +806,7 @@
     font-size: 0.85rem;
   }
   .bk-chips { display: flex; gap: 0.3rem; }
+  .bk-chips[hidden], .bk-field[hidden] { display: none; }
   .bk-chip {
     font-size: 0.75rem;
     padding: 0.2rem 0.5rem;
@@ -845,12 +846,50 @@
   .bk-count { margin-left: auto; font-size: 0.75rem; color: var(--tb-ink-soft); }
 
   .bk-content { flex: 1; overflow: auto; padding: 0.5rem 0.7rem 0.8rem; }
+  .bk-strand {
+    margin: 1.1rem 0 0.2rem;
+    padding-bottom: 0.2rem;
+    border-bottom: 2px solid var(--tb-accent);
+    font-size: 1rem;
+    scroll-margin-top: 2.6rem;
+  }
   .bk-section h3 {
-    margin: 0.8rem 0 0.4rem;
-    font-size: 0.85rem;
+    margin: 0.7rem 0 0.35rem;
+    font-size: 0.8rem;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--tb-ink-soft);
+    scroll-margin-top: 2.6rem;
+  }
+  .bk-jump {
+    position: sticky;
+    top: -0.5rem;
+    z-index: 2;
+    display: flex;
+    gap: 0.3rem;
+    margin: -0.5rem -0.7rem 0;
+    padding: 0.4rem 0.7rem;
+    overflow-x: auto;
+    background: var(--tb-paper);
+    border-bottom: 1px solid var(--tb-rule);
+    scrollbar-width: thin;
+  }
+  .bk-jump__btn {
+    flex: none;
+    padding: 0.15rem 0.55rem;
+    min-height: 1.5rem;
+    border: 1px solid var(--tb-rule);
+    border-radius: var(--tb-radius);
+    background: transparent;
+    color: var(--tb-ink-soft);
+    font-size: 0.75rem;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .bk-jump__btn:hover,
+  .bk-jump__btn:focus-visible {
+    border-color: var(--tb-accent);
+    color: var(--tb-ink);
   }
   .bk-item {
     padding: 0.45rem 0.55rem;
@@ -861,10 +900,18 @@
   }
   .bk-item[data-group="question"] { border-left-color: var(--tb-fig-warn); }
   .bk-item[data-group="know"] { border-left-color: var(--tb-fig-good); }
-  .bk-item__formula { overflow-x: auto; }
-  .bk-item__meta { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.25rem; }
-  .bk-item__name { font-size: 0.85rem; font-weight: 600; }
-  .bk-item__note { margin: 0.25rem 0 0; font-size: 0.75rem; color: var(--tb-ink-soft); }
+  .bk-item__head {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+  }
+  .bk-item__name { font-size: 0.8rem; font-weight: 600; color: var(--tb-ink-soft); }
+  .bk-item__formula {
+    overflow-x: auto;
+    padding: 0.2rem 0 0.1rem;
+    font-size: 1.2em;
+  }
+  .bk-item__note { margin: 0.2rem 0 0; font-size: 0.78rem; color: var(--tb-ink-soft); }
   /* Square label, not a pill: booklet group tags match the portal's flat labels. */
   .bk-badge {
     margin-left: auto;
@@ -881,11 +928,13 @@
   .bk-table thead th { background: color-mix(in srgb, var(--tb-ink) 6%, transparent); }
 
   .bk-foot {
-    padding: 0.35rem 0.7rem;
+    padding: 0.25rem 0.7rem;
     border-top: 1px solid var(--tb-rule);
     font-size: 0.75rem;
     color: var(--tb-ink-soft);
   }
+  .bk-source summary { cursor: pointer; }
+  .bk-source[open] { max-height: 7rem; overflow: auto; }
   .bk-resize {
     position: absolute;
     right: 0;

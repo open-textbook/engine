@@ -74,6 +74,19 @@ class map always wins over `external_refs`.
 A site without `external_refs` keeps the engine's default behaviour: local books
 only, with `/proofs` and `/numerical-methods` as the fallback URLs.
 
+## Booklet data
+
+`booklet/<book>.yaml` holds `meta`, `sections` and optional `tables`. The widget adapts to
+what the data says:
+
+- `meta.strands` (`[{id, title}]`) with a `strand:` on every section groups sections under
+  headings and adds a jump bar. Unused, unknown or duplicate strands fail the build. Leave
+  it out and the widget shows plain sections.
+- `meta.tiered: false` hides the tier selector.
+- The board selector and the group filters and badges appear only when there is more than
+  one board or more than one group in use.
+- A note may contain inline maths as `$...$`; it is rendered to MathML at build time.
+
 ## Commands
 
 The module CLIs are unchanged:
