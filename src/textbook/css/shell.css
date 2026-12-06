@@ -427,8 +427,11 @@
     display: block;
     max-width: 100%;
     overflow-x: auto;
-    /* Room for the scrollbar so it does not sit on the equation. */
-    padding-bottom: 0.15rem;
+    /* One axis set to auto turns the other to auto, so a fraction taller than its line
+     * drew a vertical scrollbar. Only the horizontal scroll is wanted. */
+    overflow-y: hidden;
+    /* Room for the glyphs' ascent and descent, and for the horizontal scrollbar. */
+    padding-block: 0.6em;
   }
 
   /* --- previous / next ----------------------------------------------------------

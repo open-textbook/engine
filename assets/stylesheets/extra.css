@@ -1471,9 +1471,6 @@
          vertical scrollbar. Only the horizontal scroll is wanted. */
       overflow-y: hidden;
     }
-    .md-typeset math[display="block"] {
-      padding-block: 0.6em;
-    }
   }
 
   .nb-js .md-typeset .nb-js-fallback {
