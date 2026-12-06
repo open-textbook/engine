@@ -138,7 +138,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
-    margin: -1px 0 0 -1px;
+    margin: 0 -1px -1px 0;
     padding: 0;
   }
 
@@ -151,8 +151,8 @@
     margin: 0;
     padding: 20px 28px 18px;
     border: 0;
-    border-top: 1px solid var(--tb-rule);
-    border-left: 1px solid var(--tb-rule);
+    border-right: 1px solid var(--tb-rule);
+    border-bottom: 1px solid var(--tb-rule);
   }
 
   :root[data-style="matrix"] .band__grid > .companion[data-optional] {
