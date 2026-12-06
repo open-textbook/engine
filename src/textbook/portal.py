@@ -3,8 +3,9 @@
 `_headers`, `robots.txt`, the sitemap index, the manifest, the service worker and
 the build identity.
 
-One card per book, grouped by qualification. The front door is a separate artefact
-from the books, so a broken chapter cannot take it down.
+One card per book, grouped by qualification, and one per site the collection's
+`books:` entries link to. The front door is a separate artefact from the books, so
+a broken chapter cannot take it down.
 
 Usage: python -m textbook.portal
 """
@@ -174,6 +175,48 @@ def card(book: books.Book) -> str:
     )
 
 
+def external_card(book: books.ExternalBook) -> str:
+    """A card for a site another origin serves: its host as the kicker and its
+    title linked to its ``base_url``, in the house accent.
+    """
+    return "\n".join(
+        [
+            '<article class="card">',
+            '  <p class="card__meta">',
+            '    <span class="card__swatch" aria-hidden="true"></span>',
+            f'    <span class="card__kicker">{html.escape(book.host)}</span>',
+            "  </p>",
+            '  <h3 class="card__title">'
+            f'<a href="{html.escape(book.base_url, quote=True)}">{html.escape(book.title)}</a></h3>',
+            "</article>",
+        ]
+    )
+
+
+def external_band(external: list[books.ExternalBook]) -> str:
+    """The band of ``collection.yaml → books`` entries, after the local bands."""
+    slug = books.EXTERNAL_BAND
+    return "\n".join(
+        [
+            f'<section class="band" id="band-{slug}" aria-labelledby="band-{slug}-title">',
+            '  <header class="band__head">',
+            f'    <h2 class="band__title" id="band-{slug}-title">Sites</h2>',
+            "  </header>",
+            '  <div class="band__grid">',
+            *(external_card(book) for book in external),
+            "  </div>",
+            "</section>",
+        ]
+    )
+
+
+def eyebrow(all_books: list[books.Book], external: list[books.ExternalBook]) -> str:
+    counts = [plural(len(all_books), "book")] if all_books or not external else []
+    if external:
+        counts.append(plural(len(external), "site"))
+    return html.escape(" · ".join(["Open.Textbook", *counts]))
+
+
 def companion(slug: str, data: dict) -> str:
     """The aside a qualification may carry beside its cards. It is always written;
     whether it shows is the layout's business.
@@ -192,9 +235,11 @@ def companion(slug: str, data: dict) -> str:
     )
 
 
-def bands_html(all_books: list[books.Book]) -> str:
+def bands_html(
+    all_books: list[books.Book], external: list[books.ExternalBook] | None = None
+) -> str:
     """One band per qualification, in the order the collection declares, each a
-    grid of cards and its companion.
+    grid of cards and its companion, then the band of ``external`` sites.
     """
     collection = books.load_collection()
     order = collection.get("qualifications", [])
@@ -225,6 +270,8 @@ def bands_html(all_books: list[books.Book]) -> str:
             out.append(companion(slug, entry["companion"]))
         out.append("  </div>")
         out.append("</section>")
+    if external:
+        out.append(external_band(external))
     return "\n".join(out)
 
 
@@ -621,7 +668,11 @@ def search_block() -> str:
     """
     all_books = books.discover_books()
     first = all_books[0] if all_books else None
-    browse = f"/{first.deploy_path(first.default_profile.id)}/" if first else "/"
+    external = books.external_books()
+    if first:
+        browse = f"/{first.deploy_path(first.default_profile.id)}/"
+    else:
+        browse = external[0].base_url if external else "/"
     return f"""<div class="masthead__search" data-pagefind-ignore>
   <search class="tb-search tb-search--portal" data-search hidden>
     <label class="tb-search__label" for="portal-search">Search all books</label>
@@ -656,12 +707,13 @@ def search_block() -> str:
 def render() -> str:
     collection = books.load_collection()
     all_books = books.discover_books()
+    external = books.external_books()
     template = Template(TEMPLATE.read_text(encoding="utf-8"))
     return template.substitute(
         title=html.escape(str(collection.get("title", "Textbooks"))),
         description=html.escape(str(collection.get("description", ""))),
-        bands=bands_html(all_books),
-        eyebrow=html.escape(f"Open.Textbook · {plural(len(all_books), 'book')}"),
+        bands=bands_html(all_books, external),
+        eyebrow=eyebrow(all_books, external),
         style=html.escape(books.default_layout(), quote=True),
         search=search_block(),
         footer=footer(),
@@ -687,8 +739,7 @@ def robots_txt() -> str:
     injected (a content-signals preamble about AI crawlers), so shipping this is
     also a decision. A free textbook wants to be found, so everything is allowed.
     """
-    base = _base_url()
-    sitemap = f"\nSitemap: {base}sitemap.xml\n" if base else ""
+    sitemap = f"\nSitemap: {_base_url()}sitemap.xml\n" if sitemap_index() else ""
     return f"User-agent: *\nAllow: /\n{sitemap}"
 
 
@@ -697,6 +748,8 @@ def sitemap_index() -> str:
 
     The landing page is deliberately absent: a sitemap index may contain only other
     sitemaps, and a relative ``<loc>`` is invalid, so there is none without a base URL.
+    The schema needs at least one ``<sitemap>``, so a site with no books has none.
+    The ``books:`` sites are on other hosts, so their sitemaps are theirs to list.
     """
     base = _base_url()
     if not base:
@@ -706,6 +759,8 @@ def sitemap_index() -> str:
         for book in books.discover_books()
         for profile in book.profiles
     ]
+    if not entries:
+        return ""
     body = "\n".join(entries)
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -777,10 +832,11 @@ def main() -> int:
     args = parser.parse_args()
     roots.apply_root(args)
     all_books = books.discover_books()
-    if not all_books and not (books.repo_root() / "books").is_dir():
+    external = books.external_books()
+    if not all_books and not external and not (books.repo_root() / "books").is_dir():
         # A landing site may legitimately hold no books, but a missing books/
-        # directory means the site root is wrong, which is worth failing on.
-        print("ERROR: no books found and no books/ directory", file=sys.stderr)
+        # directory and no `books:` sites means the site root is wrong.
+        print("ERROR: no books, no books/ directory and no `books:` sites", file=sys.stderr)
         return 1
 
     site().mkdir(parents=True, exist_ok=True)
@@ -793,6 +849,8 @@ def main() -> int:
     (site() / "robots.txt").write_text(robots_txt(), encoding="utf-8")
     if index := sitemap_index():
         (site() / "sitemap.xml").write_text(index, encoding="utf-8")
+    else:
+        (site() / "sitemap.xml").unlink(missing_ok=True)
     (site() / "version.json").write_text(version_json(), encoding="utf-8")
     (site() / "manifest.webmanifest").write_text(manifest(), encoding="utf-8")
     (site() / "sw.js").write_text(service_worker(), encoding="utf-8")
@@ -819,11 +877,12 @@ def main() -> int:
         shutil.copyfile(asset_files.resolve_or_engine(f"assets/icons/{name}"), icons_target / name)
 
     label = build_label() or "no build identity"
+    sitemap = "sitemap.xml, " if index else ""
     print(
         "wrote the deployment root: index.html, 404.html, _headers, "
-        "robots.txt, sitemap.xml, version.json, manifest.webmanifest, sw.js, "
+        f"robots.txt, {sitemap}version.json, manifest.webmanifest, sw.js, "
         "terms/, acknowledgements/ "
-        f"({len(all_books)} books, {label})"
+        f"({len(all_books)} books, {len(external)} sites, {label})"
     )
     return 0
 
