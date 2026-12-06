@@ -3,6 +3,6 @@
 # --check` should include it rather than skip the one tree that is guaranteed clean.
 tools/dist/
 node_modules/
-site/
+/site/
 var/
 .venv/

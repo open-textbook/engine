@@ -1,0 +1,29 @@
+meta:
+  title: Fixture Mathematics
+  jurisdiction: Nowhere
+  awarding_bodies: [Board]
+  tiers: [Foundation, Higher]
+  retrieved: 2026-12-06
+  level_word: tier
+  curriculum_body: The Fixture Board
+  specification_note: >-
+    The specification belongs to the Fixture Board, which publishes it.
+  curriculum_licence:
+    name: Open Government Licence v3.0
+    url: https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/
+    notice: Crown copyright
+
+coverage:
+  - {prefix: N, strand: number, items: 2}
+
+strands:
+  - {id: number, title: Number}
+
+chapters:
+  - id: 1
+    title: Number
+    strand: number
+    summary: Fractions, and solving a quadratic.
+    sections:
+      - {id: "1.1", title: "Adding fractions", tier: F, refs: [N1]}
+      - {id: "1.2", title: "Solving a quadratic", tier: H, refs: [N2]}

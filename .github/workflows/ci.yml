@@ -1,9 +1,8 @@
 name: ci
 
 # The engine's own check. The content gate runs where the content is, in each
-# site repository, because it needs a site root and books. What can only be
-# proved here is that the package builds, the kit compiles and the Action image
-# builds and imports.
+# site repository. Here the suite and the Action image run against
+# tests/fixtures/site, the smallest site the engine builds.
 on:
   pull_request:
   push:
@@ -14,6 +13,32 @@ permissions:
   contents: read
 
 jobs:
+  tests:
+    name: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install build tooling
+        run: npm install
+
+      - name: Install the engine and its test group
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . --group dev
+
+      - name: Run the suite against the fixture site
+        run: python -m pytest tests -q
+
   package:
     name: package and image
     runs-on: ubuntu-latest
@@ -46,3 +71,23 @@ jobs:
           assert (data / 'assets').is_dir(), 'assets missing from the image'
           print('engine image ok')
           "
+
+      - name: The image runs `command all` on the fixture site, in order
+        run: |
+          set -euo pipefail
+          site="$RUNNER_TEMP/site"
+          cp -r tests/fixtures/site "$site"
+          docker run --rm -v "$site:/github/workspace" -e INPUT_COMMAND=all engine:ci \
+            | tee "$RUNNER_TEMP/all.log"
+          grep '^== ' "$RUNNER_TEMP/all.log" | tr -d '= ' | paste -sd' ' > "$RUNNER_TEMP/steps"
+          echo "plan scaffold booklet pipeline pipeline pipeline portal search verify lint" \
+            | diff - "$RUNNER_TEMP/steps"
+          test -f "$site/site/index.html"
+          test -d "$site/site/pagefind"
+
+      - name: The image refuses an unknown command
+        run: |
+          if docker run --rm -v "$RUNNER_TEMP/site:/github/workspace" -e INPUT_COMMAND=deploy engine:ci; then
+            echo "an unknown command succeeded"
+            exit 1
+          fi

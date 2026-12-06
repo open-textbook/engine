@@ -1,0 +1,25 @@
+chapter: 1
+problems:
+  - id: p1-km
+    section: "1.1"
+    refs: [M1]
+    statement: 'Convert 2.5 km to metres.'
+    answer_label: 'Length in metres'
+    check:
+      kind: convert
+      value: '2.5'
+      from: km
+      to: m
+      answer: '2500'
+    answer_text: '$2.5\,\text{km} = 2.5 \times 1000 = 2500\,\text{m}$.'
+  - id: p1-speed
+    section: "1.1"
+    refs: [M1]
+    plays: speed
+    statement: 'A runner covers 100 m in 20 s. Work out the average speed.'
+    answer_label: 'Speed'
+    check:
+      kind: evaluate
+      expression: "100 / 20"
+      answer: "5"
+    answer_text: '$v = \frac{s}{t} = \frac{100}{20} = 5\,\text{m s}^{-1}$.'

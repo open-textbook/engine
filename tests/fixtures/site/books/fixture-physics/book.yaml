@@ -1,0 +1,19 @@
+id: fixture-physics
+title: Fixture Physics
+qualification: Fixture
+subject: Physics
+order: 2
+description: >-
+  A one-section physics book with a formulae booklet and the units oracle.
+booklet: booklet/fixture-physics.yaml
+boards: [Board]
+profiles:
+  - id: all
+    name: All
+    default: true
+    tier_filter: all
+tier_axis: {}
+oracles: [sympy, units]
+curriculum: curriculum.yaml
+banks: problems
+sources: sources.yaml

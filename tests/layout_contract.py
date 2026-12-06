@@ -14,10 +14,11 @@ from pathlib import Path
 import tinycss2
 from tinycss2 import color4
 
-from textbook.book import SCHEME_TOKENS, repo_root
+from textbook.book import SCHEME_TOKENS
+from textbook.roots import engine_root
 from textbook.themes import CONTRAST_RULES
 
-ROOT = repo_root()
+ROOT = engine_root()
 STYLESHEETS = ROOT / "assets" / "stylesheets"
 LAYOUTS_DIR = STYLESHEETS / "layouts"
 FIXTURES_DIR = Path(__file__).parent / "fixtures" / "layouts"

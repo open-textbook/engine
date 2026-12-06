@@ -1,0 +1,28 @@
+id: fixture-maths
+title: Fixture Mathematics
+qualification: Fixture
+subject: Mathematics
+order: 1
+description: >-
+  A two-section mathematics book with a Foundation and a Higher build.
+boards: [Board]
+profiles:
+  - id: higher
+    name: Higher
+    tier_filter: H
+    default: true
+  - id: foundation
+    name: Foundation
+    tier_filter: F
+tier_axis:
+  F: Foundation and Higher
+  H: Higher only
+oracles: [sympy]
+theme:
+  light:
+    accent: "#2f6690"
+  dark:
+    accent: "#6ea8d8"
+curriculum: curriculum.yaml
+banks: problems
+sources: sources.yaml

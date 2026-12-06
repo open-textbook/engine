@@ -1,0 +1,7 @@
+references:
+  - id: fixture-board
+    attribution: true
+    title: "Fixture Board specification"
+    url: https://fixture.example/specification
+    role: >-
+      Primary curriculum.

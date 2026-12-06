@@ -1,0 +1,28 @@
+meta:
+  title: Fixture Physics
+  jurisdiction: Nowhere
+  awarding_bodies: [Board]
+  tiers: []
+  retrieved: 2026-12-06
+  level_word: level
+  curriculum_body: The Fixture Board
+  specification_note: >-
+    The specification belongs to the Fixture Board, which publishes it.
+  curriculum_licence:
+    name: Open Government Licence v3.0
+    url: https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/
+    notice: Crown copyright
+
+coverage:
+  - {prefix: M, strand: mechanics, items: 1}
+
+strands:
+  - {id: mechanics, title: Mechanics}
+
+chapters:
+  - id: 1
+    title: Motion
+    strand: mechanics
+    summary: Units, and speed as distance over time.
+    sections:
+      - {id: "1.1", title: "Speed", refs: [M1]}

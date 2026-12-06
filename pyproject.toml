@@ -15,6 +15,9 @@ dependencies = [
     "antlr4-python3-runtime==4.11",
 ]
 
+[dependency-groups]
+dev = ["pytest>=9.2", "tinycss2>=1.5.1"]
+
 [project.scripts]
 textbook-action = "textbook.action:main"
 
