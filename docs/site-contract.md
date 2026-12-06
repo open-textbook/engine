@@ -113,6 +113,8 @@ what the data says:
 - The board selector and the group filters and badges appear only when there is more than
   one board or more than one group in use.
 - A note may contain inline maths as `$...$`; it is rendered to MathML at build time.
+- Every booklet offers **By topic** (the order in the YAML) and **A–Z** (one list by item
+  name, with the topic shown beside each name). The reader's choice is saved; no data is needed.
 
 ## Commands
 
