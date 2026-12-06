@@ -5,6 +5,8 @@
   "description": "Build-time tooling for the open-textbook engine",
   "devDependencies": {
     "@types/node": "^26.6.6",
+    "katex": "0.19.1",
+    "pagefind": "1.4.0",
     "prettier": "^3.10.1",
     "typescript": "^7.0.2"
   },
