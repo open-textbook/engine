@@ -7,7 +7,7 @@ a site supplies, and how the two are combined.
 ## Site layout
 
 ```
-collection.yaml          # title, base_url, themes, layouts, qualifications, books
+collection.yaml          # title, base_url, themes, layouts, qualifications, books (linked sites, below)
 books/<id>/              # one directory per book
   book.yaml, curriculum.yaml, sources.yaml, docs/, problems/, booklet/
 assets/figures/*.js      # the site's own figures, by slug
@@ -73,6 +73,33 @@ class map always wins over `external_refs`.
 
 A site without `external_refs` keeps the engine's default behaviour: local books
 only, with `/proofs` and `/numerical-methods` as the fallback URLs.
+
+## Linked sites
+
+A site whose books are built and served elsewhere, such as an umbrella portal,
+lists them under `books:` in `collection.yaml`:
+
+```yaml
+books:
+  - id: ie
+    title: Irish curriculum
+    base_url: https://ie.open-textbook.org/
+```
+
+| Key | Required | Meaning |
+| --- | --- | --- |
+| `id` | yes | lowercase-hyphenated, unique among the entries |
+| `title` | yes | the card's title |
+| `base_url` | yes | an absolute `https://` URL with a host, no credentials and no whitespace |
+
+The landing page renders one card per entry, in the order listed, in a `Sites`
+band after the local bands; its kicker is the URL's host and its title links to
+`base_url`. Local books and linked sites both render when a site has both. The
+build never fetches a `base_url`, and the root sitemap lists only local books.
+
+Any other key, a missing or empty field, a duplicate `id` or a `base_url` that is
+not `https://` fails every command that reads `collection.yaml`, naming the entry.
+With entries present, no qualification may take the band slug `sites`.
 
 ## Booklet data
 

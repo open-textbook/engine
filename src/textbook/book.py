@@ -10,6 +10,7 @@ import re
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import yaml
 
@@ -434,6 +435,78 @@ def _qualification_order(base: str) -> dict[str, int]:
 
 LAYOUTS_DIR = Path("assets") / "stylesheets" / "layouts"
 COMPANION_FIELDS = ("kicker", "title", "body", "link", "href")
+EXTERNAL_BOOK_FIELDS = ("id", "title", "base_url")
+EXTERNAL_BAND = "sites"
+
+
+@dataclass(frozen=True)
+class ExternalBook:
+    """A ``collection.yaml → books`` entry: a site another origin builds and serves,
+    which the landing page links to and never fetches.
+    """
+
+    id: str
+    title: str
+    base_url: str
+
+    @property
+    def host(self) -> str:
+        return urlsplit(self.base_url).hostname or ""
+
+
+def is_https_url(value: str) -> bool:
+    """An absolute ``https://`` URL with a host, no credentials and no whitespace."""
+    if any(char.isspace() or ord(char) < 32 for char in value):
+        return False
+    try:
+        parts = urlsplit(value)
+    except ValueError:
+        return False
+    return (
+        parts.scheme == "https"
+        and bool(parts.hostname)
+        and parts.username is None
+        and parts.password is None
+    )
+
+
+def parse_external_books(entries) -> list[ExternalBook]:
+    """Each ``books:`` entry as an ``ExternalBook``, or ``ValueError`` naming the
+    first one the landing page cannot link.
+    """
+    if not isinstance(entries, list):
+        raise ValueError(
+            "collection.yaml: `books` must be a list of {id, title, base_url}, "
+            f"not {entries!r}"
+        )
+    parsed: list[ExternalBook] = []
+    for position, entry in enumerate(entries, start=1):
+        where = f"collection.yaml: books entry {position}"
+        if not isinstance(entry, dict):
+            raise ValueError(f"{where} must be a mapping of id, title, base_url: {entry!r}")
+        missing = [
+            f for f in EXTERNAL_BOOK_FIELDS
+            if not (isinstance(entry.get(f), str) and entry[f].strip())
+        ]
+        extra = sorted(str(key) for key in set(entry) - set(EXTERNAL_BOOK_FIELDS))
+        if missing or extra:
+            raise ValueError(f"{where}: missing {missing}, unknown {extra}")
+        book_id, base_url = entry["id"], entry["base_url"]
+        if not re.fullmatch(r"[a-z][a-z0-9-]*", book_id):
+            raise ValueError(f"{where}: id {book_id!r} is not lowercase-hyphenated")
+        if any(book.id == book_id for book in parsed):
+            raise ValueError(f"{where}: id {book_id!r} is listed twice")
+        if not is_https_url(base_url):
+            raise ValueError(
+                f"{where} ({book_id!r}): base_url {base_url!r} is not an absolute https:// URL"
+            )
+        parsed.append(ExternalBook(id=book_id, title=entry["title"].strip(), base_url=base_url))
+    return parsed
+
+
+def external_books(root: Path | None = None) -> list[ExternalBook]:
+    """The collection's ``books:`` entries, in the order it declares them."""
+    return parse_external_books(load_collection(root).get("books", []))
 
 
 def band_slug(qualification: str) -> str:
@@ -492,11 +565,17 @@ def validate_collection(collection: dict, root: Path) -> None:
     elif "default_layout" in collection:
         raise ValueError("collection.yaml: `default_layout` needs `layouts`")
 
-    validate_qualifications(collection.get("qualifications", ()), root)
+    external = parse_external_books(collection["books"]) if "books" in collection else []
+    reserved = frozenset({EXTERNAL_BAND} if external else ())
+    validate_qualifications(collection.get("qualifications", ()), root, reserved)
 
 
-def validate_qualifications(qualifications, root: Path) -> None:
-    """Each qualification's band slug is unique and non-empty, and each companion resolves."""
+def validate_qualifications(
+    qualifications, root: Path, reserved: frozenset[str] = frozenset()
+) -> None:
+    """Each qualification's band slug is unique, non-empty and not ``reserved``, and
+    each companion resolves.
+    """
     built = [load_book(path) for path in sorted((root / BOOKS_DIR).glob("*/book.yaml"))]
     with_books = {book.qualification for book in built}
     slugs: dict[str, str] = {}
@@ -506,6 +585,11 @@ def validate_qualifications(qualifications, root: Path) -> None:
         slug = band_slug(name)
         if not slug:
             raise ValueError(f"collection.yaml: qualification {name!r} has an empty band slug")
+        if slug in reserved:
+            raise ValueError(
+                f"collection.yaml: qualification {name!r} takes band-{slug}, "
+                "which the `books` entries use"
+            )
         if slugs.setdefault(slug, name) != name:
             raise ValueError(
                 f"collection.yaml: qualifications {slugs[slug]!r} and {name!r} share band-{slug}"

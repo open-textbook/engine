@@ -28,8 +28,8 @@ its books; this repository supplies everything they build with.
   and 404. One Pagefind index is built over the whole assembled site afterwards
   (`python -m textbook.search`).
 - **The root portal** (`python -m textbook.portal`) generates `site/index.html`,
-  `404.html`, `_headers`, `robots.txt`, `sitemap.xml`, `version.json`,
-  `manifest.webmanifest`, `sw.js`, `terms/`, `acknowledgements/`.
+  `404.html`, `_headers`, `robots.txt`, `sitemap.xml` (only with local books),
+  `version.json`, `manifest.webmanifest`, `sw.js`, `terms/`, `acknowledgements/`.
 - **Assets are an overlay.** `textbook.assets` picks the site's copy over the
   engine's for one path, and combines a directory engine-first. `pipeline.copy_assets`
   copies the result at build time (no symlinks).
