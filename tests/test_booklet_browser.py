@@ -73,8 +73,20 @@ const popped = await page.evaluate(() => {
     panelInk: getComputedStyle(doc.querySelector(".bk-panel")).getPropertyValue("--tb-ink").trim(),
   };
 });
+await page.click('.bk-order__btn[data-order="az"]');
+const alphabetical = await page.evaluate(() => ({
+  pressed: document.querySelector('.bk-order__btn[data-order="az"]').getAttribute("aria-pressed"),
+  letters: [...document.querySelectorAll(".bk-content h2.bk-strand")].map((h) => h.textContent),
+  names: [...document.querySelectorAll(".bk-content .bk-item__name")].map((n) => n.textContent),
+  sections: document.querySelectorAll(".bk-content h3").length,
+}));
+await page.click('.bk-order__btn[data-order="topic"]');
+const topical = await page.evaluate(() => ({
+  pressed: document.querySelector('.bk-order__btn[data-order="topic"]').getAttribute("aria-pressed"),
+  sections: document.querySelectorAll(".bk-content h3").length,
+}));
 await browser.close();
-console.log(JSON.stringify({ before, dragged, afterCancel, popped }));
+console.log(JSON.stringify({ before, dragged, afterCancel, popped, alphabetical, topical }));
 """
 
 
@@ -114,3 +126,18 @@ def test_the_popped_out_panel_keeps_the_reader_palette(walk):
     assert popped["bodyScheme"] == "slate", "the pop-out body has no scheme, so no palette tokens"
     assert popped["panelInk"], "the pop-out panel resolves no --tb-ink"
     assert popped["panelInk"] == popped["pageInk"], popped
+
+
+def test_a_to_z_lists_every_item_once_in_order_under_letter_headings(walk):
+    az = walk["alphabetical"]
+    assert az["pressed"] == "true", az
+    assert az["names"], "A to Z listed nothing"
+    keys = [n.casefold() for n in az["names"]]
+    assert keys == sorted(keys), f"the names are not in A to Z order: {az['names'][:12]}"
+    assert az["letters"] == sorted(set(az["letters"])), az["letters"]
+    assert az["sections"] == 0, "A to Z kept the topic section headings"
+
+
+def test_by_topic_brings_the_sections_back(walk):
+    assert walk["topical"]["pressed"] == "true", walk["topical"]
+    assert walk["topical"]["sections"] > 0, walk["topical"]

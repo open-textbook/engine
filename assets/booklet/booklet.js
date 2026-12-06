@@ -60,7 +60,7 @@
 
   /** @typedef {object} BookletState
    * @property {boolean} open  @property {string} board  @property {string} tier
-   * @property {string} tab  @property {string[]} groups  @property {string} query
+   * @property {string} tab  @property {string} order  @property {string[]} groups  @property {string} query
    * @property {boolean} loaded  @property {BookletData | null} data
    * @property {PanelRect | null} rect  the panel's size and place, once moved */
 
@@ -70,6 +70,7 @@
     board: "aqa",
     tier: "F",
     tab: "formulae",
+    order: "topic",
     groups: [...GROUP_ORDER],
     query: "",
     rect: null,
@@ -113,6 +114,7 @@
       if (saved.board) state.board = saved.board;
       if (saved.tier) state.tier = saved.tier;
       if (saved.tab) state.tab = saved.tab;
+      if (saved.order === "az" || saved.order === "topic") state.order = saved.order;
       if (Array.isArray(saved.groups) && saved.groups.length) state.groups = saved.groups;
       if (saved.rect) state.rect = saved.rect;
     } catch {
@@ -127,6 +129,7 @@
           board: state.board,
           tier: state.tier,
           tab: state.tab,
+          order: state.order,
           groups: state.groups,
           rect: state.rect,
         }),
@@ -166,12 +169,13 @@
    * @param {BookletItem} item  @param {string} group  @param {BookletMeta} meta
    * @param {boolean} showGroup  whether the group badge says anything
    * @returns {string} */
-  function itemHtml(item, group, meta, showGroup) {
+  function itemHtml(item, group, meta, showGroup, where = "") {
     const badge = meta.groups[group] || { label: group, tone: "muted" };
     const note = item.note_html ?? (item.note ? esc(item.note) : "");
     return `<article class="bk-item" data-group="${group}">
       <header class="bk-item__head">
         <span class="bk-item__name">${esc(item.name)}</span>
+        ${where ? `<span class="bk-item__where">${esc(where)}</span>` : ""}
         ${showGroup ? `<span class="bk-badge bk-badge--${esc(badge.tone || "muted")}">${esc(badge.label)}</span>` : ""}
       </header>
       <div class="bk-item__formula">${item.mathml}</div>
@@ -221,6 +225,8 @@
     if (!box) return;
     box.hidden = !visible;
     box.disabled = !visible;
+    const order = el(panel, ".bk-order");
+    if (order) order.hidden = !visible;
   }
 
   function renderContent() {
@@ -244,6 +250,10 @@
     setSearchVisible(true);
 
     const showGroup = groupsInUse(data).size > 1;
+    if (state.order === "az") {
+      renderAlphabetical(data, query, showGroup);
+      return;
+    }
     const strandTitle = Object.fromEntries(
       (meta.strands || []).map((strand) => [strand.id, strand.title]),
     );
@@ -294,6 +304,58 @@
     content.scrollTop = 0;
     el(panel, ".bk-count").textContent =
       `${count} ${meta.item_label || "formulae"}`;
+  }
+
+  /** The same items, from every section, in one A to Z list under letter headings.
+   * @param {BookletData} data  @param {string} query  @param {boolean} showGroup */
+  function renderAlphabetical(data, query, showGroup) {
+    const content = el(panel, ".bk-content");
+    const meta = data.meta;
+    const collator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
+    const rows = data.sections
+      .flatMap((section) =>
+        section.items
+          .filter((item) =>
+            itemAllowed(item, state.board, state.tier, state.groups, query, section.title),
+          )
+          .map((item) => ({ item, letter: letterOf(item.name), where: section.title })),
+      )
+      .sort((a, b) => collator.compare(a.item.name, b.item.name));
+    /** @type {{id: string, label: string}[]} */
+    const jumps = [];
+    let current = "";
+    const html = rows
+      .map(({ item, letter, where }) => {
+        let heading = "";
+        if (letter !== current) {
+          current = letter;
+          const id = `bk-letter-${letter === "#" ? "other" : letter}`;
+          jumps.push({ id, label: letter });
+          heading = `<h2 class="bk-strand" id="${id}">${esc(letter)}</h2>`;
+        }
+        return `${heading}${itemHtml(item, item.provision[state.board], meta, showGroup, where)}`;
+      })
+      .join("");
+    const jumpBar =
+      jumps.length > 2
+        ? `<nav class="bk-jump" aria-label="Jump to">${jumps
+            .map(
+              (j) =>
+                `<button class="bk-jump__btn" type="button" data-target="${esc(j.id)}">${esc(j.label)}</button>`,
+            )
+            .join("")}</nav>`
+        : "";
+    content.innerHTML = html
+      ? `${jumpBar}<section class="bk-section">${html}</section>`
+      : `<p class="bk-empty">Nothing matches that search.</p>`;
+    content.scrollTop = 0;
+    el(panel, ".bk-count").textContent = `${rows.length} ${meta.item_label || "formulae"}`;
+  }
+
+  /** @param {string} name  @returns {string} the letter an item files under, or `#` */
+  function letterOf(name) {
+    const first = name.trim().charAt(0).toUpperCase();
+    return /[A-Z]/.test(first) ? first : "#";
   }
 
   /** @param {BookletMeta} meta */
@@ -359,6 +421,9 @@
         "aria-pressed",
         String(state.groups.includes(chip.dataset.group || "")),
       );
+    });
+    els(panel, ".bk-order__btn").forEach((button) => {
+      button.setAttribute("aria-pressed", String(button.dataset.order === state.order));
     });
     els(panel, ".bk-tab").forEach((tab) => {
       tab.setAttribute("aria-selected", String(tab.dataset.tab === state.tab));
@@ -574,6 +639,10 @@
       </header>
       <div class="bk-toolbar">
         <input class="bk-search" type="search" placeholder="Search formulae…" aria-label="Search formulae">
+        <div class="bk-order" role="group" aria-label="Order">
+          <button class="bk-order__btn" type="button" data-order="topic" aria-pressed="true">By topic</button>
+          <button class="bk-order__btn" type="button" data-order="az" aria-pressed="false">A–Z</button>
+        </div>
         <div class="bk-chips" role="group" aria-label="Show">
           <button class="bk-chip" type="button" data-group="given" aria-pressed="true">Given</button>
           <button class="bk-chip" type="button" data-group="question" aria-pressed="true">In question</button>
@@ -617,6 +686,14 @@
     search.addEventListener("input", () => {
       state.query = search.value;
       renderContent();
+    });
+    els(panel, ".bk-order__btn").forEach((button) => {
+      button.addEventListener("click", () => {
+        state.order = button.dataset.order === "az" ? "az" : "topic";
+        saveState();
+        renderControls();
+        renderContent();
+      });
     });
     els(panel, ".bk-chip").forEach((chip) => {
       chip.addEventListener("click", () => {
