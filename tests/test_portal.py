@@ -147,6 +147,30 @@ def test_entries_are_escaped(tmp_path, monkeypatch):
     ]
 
 
+def test_a_description_is_the_card_body(tmp_path, monkeypatch):
+    bookless_site(
+        tmp_path,
+        monkeypatch,
+        textwrap.dedent(
+            """\
+            books:
+              - id: ie
+                title: Irish curriculum
+                base_url: https://ie.open-textbook.org/
+                description: "  Junior Cycle & Leaving Certificate <maths>  "
+              - id: uk
+                title: UK curriculum
+                base_url: https://uk.open-textbook.org/
+            """
+        ),
+    )
+    page = portal.render()
+    ie_card, uk_card = page.split('<article class="card">')[1:3]
+
+    assert '<p class="card__body">Junior Cycle &amp; Leaving Certificate &lt;maths&gt;</p>' in ie_card
+    assert "card__body" not in uk_card.split("</article>")[0]
+
+
 @pytest.mark.parametrize(
     ("entries", "message"),
     [
@@ -160,6 +184,23 @@ def test_entries_are_escaped(tmp_path, monkeypatch):
         (
             "books: [{id: ie, title: Ireland, base_url: 'https://ie.example/', blurb: x}]",
             r"unknown \['blurb'\]",
+        ),
+        (
+            "books: [{id: ie, title: Ireland, base_url: 'https://ie.example/', description: ''}]",
+            r"description must be one non-empty line",
+        ),
+        (
+            "books: [{id: ie, title: Ireland, base_url: 'https://ie.example/', description: '  '}]",
+            r"description must be one non-empty line",
+        ),
+        (
+            "books: [{id: ie, title: Ireland, base_url: 'https://ie.example/', "
+            "description: \"one\\ntwo\"}]",
+            r"description must be one non-empty line",
+        ),
+        (
+            "books: [{id: ie, title: Ireland, base_url: 'https://ie.example/', description: [x]}]",
+            r"description must be one non-empty line",
         ),
         ("books: [{id: Ie, title: Ireland, base_url: 'https://ie.example/'}]", r"lowercase"),
         ("books: [{id: ie, title: Ireland, base_url: 'http://ie.example/'}]", r"https://"),

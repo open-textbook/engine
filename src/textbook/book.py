@@ -436,6 +436,7 @@ def _qualification_order(base: str) -> dict[str, int]:
 LAYOUTS_DIR = Path("assets") / "stylesheets" / "layouts"
 COMPANION_FIELDS = ("kicker", "title", "body", "link", "href")
 EXTERNAL_BOOK_FIELDS = ("id", "title", "base_url")
+EXTERNAL_BOOK_OPTIONAL = ("description",)
 EXTERNAL_BAND = "sites"
 
 
@@ -448,6 +449,7 @@ class ExternalBook:
     id: str
     title: str
     base_url: str
+    description: str = ""
 
     @property
     def host(self) -> str:
@@ -488,10 +490,20 @@ def parse_external_books(entries) -> list[ExternalBook]:
             f for f in EXTERNAL_BOOK_FIELDS
             if not (isinstance(entry.get(f), str) and entry[f].strip())
         ]
-        extra = sorted(str(key) for key in set(entry) - set(EXTERNAL_BOOK_FIELDS))
+        known = set(EXTERNAL_BOOK_FIELDS) | set(EXTERNAL_BOOK_OPTIONAL)
+        extra = sorted(str(key) for key in set(entry) - known)
         if missing or extra:
             raise ValueError(f"{where}: missing {missing}, unknown {extra}")
         book_id, base_url = entry["id"], entry["base_url"]
+        description = entry.get("description", "")
+        if "description" in entry and not (
+            isinstance(description, str)
+            and description.strip()
+            and not any(char in description for char in "\r\n")
+        ):
+            raise ValueError(
+                f"{where} ({book_id!r}): description must be one non-empty line of text"
+            )
         if not re.fullmatch(r"[a-z][a-z0-9-]*", book_id):
             raise ValueError(f"{where}: id {book_id!r} is not lowercase-hyphenated")
         if any(book.id == book_id for book in parsed):
@@ -500,7 +512,14 @@ def parse_external_books(entries) -> list[ExternalBook]:
             raise ValueError(
                 f"{where} ({book_id!r}): base_url {base_url!r} is not an absolute https:// URL"
             )
-        parsed.append(ExternalBook(id=book_id, title=entry["title"].strip(), base_url=base_url))
+        parsed.append(
+            ExternalBook(
+                id=book_id,
+                title=entry["title"].strip(),
+                base_url=base_url,
+                description=description.strip(),
+            )
+        )
     return parsed
 
 

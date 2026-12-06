@@ -84,6 +84,7 @@ books:
   - id: ie
     title: Irish curriculum
     base_url: https://ie.open-textbook.org/
+    description: Junior Cycle and Leaving Certificate maths, applied maths and physics.
 ```
 
 | Key | Required | Meaning |
@@ -91,14 +92,17 @@ books:
 | `id` | yes | lowercase-hyphenated, unique among the entries |
 | `title` | yes | the card's title |
 | `base_url` | yes | an absolute `https://` URL with a host, no credentials and no whitespace |
+| `description` | no | one line of text under the title |
 
 The landing page renders one card per entry, in the order listed, in a `Sites`
-band after the local bands; its kicker is the URL's host and its title links to
-`base_url`. Local books and linked sites both render when a site has both. The
-build never fetches a `base_url`, and the root sitemap lists only local books.
+band after the local bands; its kicker is the URL's host, its title links to
+`base_url`, and its description, if any, sits under the title as the card body.
+Local books and linked sites both render when a site has both. The build never
+fetches a `base_url`, and the root sitemap lists only local books.
 
-Any other key, a missing or empty field, a duplicate `id` or a `base_url` that is
-not `https://` fails every command that reads `collection.yaml`, naming the entry.
+Any other key, a missing or empty required field, an empty or multi-line
+`description`, a duplicate `id` or a `base_url` that is not `https://` fails every
+command that reads `collection.yaml`, naming the entry.
 With entries present, no qualification may take the band slug `sites`.
 
 ## Booklet data

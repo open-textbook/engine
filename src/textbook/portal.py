@@ -176,9 +176,10 @@ def card(book: books.Book) -> str:
 
 
 def external_card(book: books.ExternalBook) -> str:
-    """A card for a site another origin serves: its host as the kicker and its
-    title linked to its ``base_url``, in the house accent.
+    """A card for a site another origin serves: its host as the kicker, its title
+    linked to its ``base_url`` in the house accent, and its description if it has one.
     """
+    body = [f'  <p class="card__body">{html.escape(book.description)}</p>'] if book.description else []
     return "\n".join(
         [
             '<article class="card">',
@@ -188,6 +189,7 @@ def external_card(book: books.ExternalBook) -> str:
             "  </p>",
             '  <h3 class="card__title">'
             f'<a href="{html.escape(book.base_url, quote=True)}">{html.escape(book.title)}</a></h3>',
+            *body,
             "</article>",
         ]
     )
