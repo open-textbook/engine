@@ -12,7 +12,9 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import html
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -27,6 +29,8 @@ from . import roots
 KATEX = Path(__file__).resolve().parent / "js" / "katex-render.mjs"
 
 TIERS = {"F", "O", "H"}
+
+INLINE_MATH = re.compile(r"\$([^$]+)\$")
 
 
 def fail(message: str) -> None:
@@ -72,6 +76,21 @@ def validate(data: dict) -> None:
             if not set(provision.values()) <= groups:
                 fail(f"{iid}: provision names an unknown group")
 
+    strands = data["meta"].get("strands")
+    if strands is not None:
+        ids = [strand["id"] for strand in strands]
+        if len(set(ids)) != len(ids):
+            fail("meta.strands has a duplicate id")
+        used = {section.get("strand") for section in data["sections"]}
+        if None in used:
+            fail("every section needs a strand when meta.strands is set")
+        if not used <= set(ids):
+            fail(f"section names an unknown strand: {sorted(used - set(ids))}")
+        if set(ids) - used:
+            fail(f"strand has no sections: {sorted(set(ids) - used)}")
+    elif any("strand" in section for section in data["sections"]):
+        fail("a section names a strand but meta.strands is not set")
+
     for table in data.get("tables", []):
         width = len(table["columns"])
         for row in table["rows"]:
@@ -83,21 +102,28 @@ def build(source: Path) -> dict:
     data = yamlio.load_file(source)
     validate(data)
 
-    latex = [item["latex"] for section in data["sections"] for item in section["items"]]
-    mathml = render_mathml(latex)
-    if any(m.startswith('<span class="math-error"') for m in mathml):
-        bad = [
-            latex[i]
-            for i, m in enumerate(mathml)
-            if m.startswith('<span class="math-error"')
-        ]
+    items = [item for section in data["sections"] for item in section["items"]]
+    latex = [item["latex"] for item in items]
+    note_parts = [INLINE_MATH.split(item.get("note", "")) for item in items]
+    note_math = [part for parts in note_parts for part in parts[1::2]]
+
+    rendered = render_mathml(latex + note_math)
+    bad = [
+        tex
+        for tex, m in zip(latex + note_math, rendered)
+        if m.startswith('<span class="math-error"')
+    ]
+    if bad:
         fail("KaTeX could not render: " + "; ".join(bad))
 
-    cursor = 0
-    for section in data["sections"]:
-        for item in section["items"]:
-            item["mathml"] = mathml[cursor]
-            cursor += 1
+    mathml, note_mathml = rendered[: len(latex)], iter(rendered[len(latex):])
+    for item, parts in zip(items, note_parts):
+        item["mathml"] = mathml.pop(0)
+        if len(parts) > 1:
+            item["note_html"] = "".join(
+                next(note_mathml) if i % 2 else html.escape(text, quote=False)
+                for i, text in enumerate(parts)
+            )
 
     return data
 

@@ -31,16 +31,21 @@
    * @property {string} [basis]  @property {boolean} [tiered]  `false` for an untiered book
    * @property {Record<string, string>} provenance  the source named per board
    * @property {Record<string, BookletBoard>} boards
-   * @property {Record<string, BookletGroupMeta>} groups */
+   * @property {Record<string, BookletGroupMeta>} groups
+   * @property {BookletStrand[]} [strands]  the areas sections are grouped under, in order */
+
+  /** @typedef {object} BookletStrand  @property {string} id  @property {string} title */
 
   /** @typedef {object} BookletItem
    * @property {string} id  @property {string} name  @property {string} [note]
+   * @property {string} [note_html]  the note with its inline maths rendered
    * @property {string} [latex]  the source, kept for the search index
    * @property {string[]} [keywords]  @property {string[]} [tier]  absent if untiered
    * @property {Record<string, string>} provision  the group each board puts it in
    * @property {string} mathml  the formula, rendered at build time */
 
   /** @typedef {object} BookletSection  @property {string} id  @property {string} title
+   * @property {string} [strand]  the strand this section sits under
    * @property {BookletItem[]} items */
 
   /** @typedef {object} BookletTable
@@ -144,13 +149,13 @@
    * @param {string[]} groups  the groups the reader wants to see
    * @param {string} query  already trimmed and lower-cased
    * @returns {boolean} */
-  function itemAllowed(item, board, tier, groups, query) {
+  function itemAllowed(item, board, tier, groups, query, context = "") {
     const group = (item.provision || {})[board];
     if (!group || !groups.includes(group)) return false;
     const tiers = item.tier || [];
     if (tiers.length && !tiers.includes(tier)) return false;
     if (!query) return true;
-    const hay = [item.name, item.latex, item.note, ...(item.keywords || [])]
+    const hay = [item.name, item.latex, item.note, context, ...(item.keywords || [])]
       .filter(Boolean)
       .join(" ")
       .toLowerCase();
@@ -159,17 +164,32 @@
 
   /** One item, as markup.
    * @param {BookletItem} item  @param {string} group  @param {BookletMeta} meta
+   * @param {boolean} showGroup  whether the group badge says anything
    * @returns {string} */
-  function itemHtml(item, group, meta) {
+  function itemHtml(item, group, meta, showGroup) {
     const badge = meta.groups[group] || { label: group, tone: "muted" };
+    const note = item.note_html ?? (item.note ? esc(item.note) : "");
     return `<article class="bk-item" data-group="${group}">
-      <div class="bk-item__formula">${item.mathml}</div>
-      <div class="bk-item__meta">
+      <header class="bk-item__head">
         <span class="bk-item__name">${esc(item.name)}</span>
-        <span class="bk-badge bk-badge--${esc(badge.tone || "muted")}">${esc(badge.label)}</span>
-      </div>
-      ${item.note ? `<p class="bk-item__note">${esc(item.note)}</p>` : ""}
+        ${showGroup ? `<span class="bk-badge bk-badge--${esc(badge.tone || "muted")}">${esc(badge.label)}</span>` : ""}
+      </header>
+      <div class="bk-item__formula">${item.mathml}</div>
+      ${note ? `<p class="bk-item__note">${note}</p>` : ""}
     </article>`;
+  }
+
+  /** The groups the current board's items fall into.
+   * @param {BookletData} data  @returns {Set<string>} */
+  function groupsInUse(data) {
+    const used = new Set();
+    for (const section of data.sections) {
+      for (const item of section.items) {
+        const group = (item.provision || {})[state.board];
+        if (group) used.add(group);
+      }
+    }
+    return used;
   }
 
   /** One table, as markup.
@@ -223,26 +243,55 @@
     }
     setSearchVisible(true);
 
+    const showGroup = groupsInUse(data).size > 1;
+    const strandTitle = Object.fromEntries(
+      (meta.strands || []).map((strand) => [strand.id, strand.title]),
+    );
+    /** @type {{id: string, label: string}[]} */
+    const jumps = [];
+    let currentStrand = "";
     const html = data.sections
       .map((section) => {
+        const context = `${section.title} ${strandTitle[section.strand || ""] || ""}`;
         const items = section.items.filter((item) =>
-          itemAllowed(item, state.board, state.tier, state.groups, query),
+          itemAllowed(item, state.board, state.tier, state.groups, query, context),
         );
         if (!items.length) return "";
         count += items.length;
         const body = items
-          .map((item) => {
-            const group = item.provision[state.board];
-            return itemHtml(item, group, meta);
-          })
+          .map((item) => itemHtml(item, item.provision[state.board], meta, showGroup))
           .join("");
-        return `<section class="bk-section"><h3>${esc(section.title)}</h3>${body}</section>`;
+        let heading = "";
+        if (section.strand && section.strand !== currentStrand) {
+          currentStrand = section.strand;
+          const id = `bk-strand-${section.strand}`;
+          jumps.push({ id, label: strandTitle[section.strand] || section.strand });
+          heading = `<h2 class="bk-strand" id="${esc(id)}">${esc(strandTitle[section.strand] || section.strand)}</h2>`;
+        } else if (!meta.strands) {
+          jumps.push({ id: `bk-sec-${section.id}`, label: section.title });
+        }
+        const repeats =
+          strandTitle[section.strand || ""]?.toLowerCase() === section.title.toLowerCase();
+        const title = repeats ? "" : `<h3>${esc(section.title)}</h3>`;
+        return `${heading}<section class="bk-section" id="bk-sec-${esc(section.id)}">${title}${body}</section>`;
       })
       .join("");
 
+    const jumpBar =
+      jumps.length > 2
+        ? `<nav class="bk-jump" aria-label="Jump to">${jumps
+            .map(
+              (j) =>
+                `<button class="bk-jump__btn" type="button" data-target="${esc(j.id)}">${esc(j.label)}</button>`,
+            )
+            .join("")}</nav>`
+        : "";
+
     content.innerHTML =
-      html ||
-      `<p class="bk-empty">Nothing matches those filters.</p>`;
+      html
+        ? jumpBar + html
+        : `<p class="bk-empty">Nothing matches that search.</p>`;
+    content.scrollTop = 0;
     el(panel, ".bk-count").textContent =
       `${count} ${meta.item_label || "formulae"}`;
   }
@@ -268,6 +317,10 @@
 
     const tierField = el(panel, ".bk-tier-field");
     if (tierField) tierField.hidden = meta.tiered === false;
+    const boardField = el(panel, ".bk-board-field");
+    if (boardField) boardField.hidden = boardIds.length < 2;
+    const chips = el(panel, ".bk-chips");
+    if (chips && state.data) chips.hidden = groupsInUse(state.data).size < 2;
 
     els(panel, ".bk-chip").forEach((chip) => {
       const name = chip.dataset.group;
@@ -506,7 +559,7 @@
         <span class="bk-grip" aria-hidden="true"></span>
         <h2 class="bk-title">Formulae &amp; tables</h2>
         <div class="bk-bar__tools">
-          <label class="bk-field">Board
+          <label class="bk-field bk-board-field">Board
             <select class="bk-board"></select>
           </label>
           <label class="bk-field bk-tier-field">Tier
@@ -533,7 +586,7 @@
         <span class="bk-count" aria-live="polite"></span>
       </div>
       <div class="bk-content" tabindex="0"></div>
-      <footer class="bk-foot"><span class="bk-provenance"></span><span class="bk-series"></span></footer>
+      <footer class="bk-foot"><details class="bk-source"><summary>Source</summary><span class="bk-provenance"></span><span class="bk-series"></span></details></footer>
       <div class="bk-resize" tabindex="0" role="separator" aria-label="Resize booklet"></div>`;
 
     document.body.append(fab, panel);
@@ -541,6 +594,12 @@
     fab.addEventListener("click", () => (state.open ? close() : open()));
     el(panel, ".bk-close").addEventListener("click", close);
     el(panel, ".bk-popout").addEventListener("click", togglePopout);
+    el(panel, ".bk-content").addEventListener("click", (event) => {
+      const button = /** @type {HTMLElement} */ (event.target).closest(".bk-jump__btn");
+      if (!(button instanceof HTMLElement)) return;
+      const target = el(panel, `#${CSS.escape(button.dataset.target || "")}`);
+      if (target) target.scrollIntoView({ block: "start" });
+    });
 
     const boardSelect = /** @type {HTMLSelectElement} */ (el(panel, ".bk-board"));
     boardSelect.addEventListener("change", () => {
