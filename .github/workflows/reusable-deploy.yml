@@ -17,7 +17,7 @@ on:
         required: true
         type: string
       command:
-        description: Engine command; `all` means plan through lint
+        description: Engine command, one name from action.yml (`all`, `build`, `check`, or a single step)
         required: false
         type: string
         default: all
