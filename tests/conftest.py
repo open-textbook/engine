@@ -11,12 +11,53 @@ hiding in the plumbing.
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
+import sys
+import tempfile
 from pathlib import Path
 
 import pytest
 from textbook.roots import engine_root
+
+FIXTURE_SITE = Path(__file__).resolve().parent / "fixtures" / "site"
+GENERATE_STEPS = ("scaffold", "booklet")
+_SCRATCH = pytest.StashKey[Path]()
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    """Point the suite at a generated copy of ``tests/fixtures/site``.
+
+    Several modules read the site root at import, so this runs before collection.
+    An explicit ``TEXTBOOK_ROOT`` wins: ``scripts/check.sh`` runs the suite against
+    the site it was given.
+    """
+    if os.environ.get("TEXTBOOK_ROOT"):
+        return
+    scratch = Path(tempfile.mkdtemp(prefix="textbook-fixture-"))
+    site = scratch / "site"
+    shutil.copytree(FIXTURE_SITE, site)
+    config.stash[_SCRATCH] = scratch
+    for step in GENERATE_STEPS:
+        result = subprocess.run(
+            [sys.executable, "-m", f"textbook.{step}", "--root", str(site)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if result.returncode:
+            raise pytest.UsageError(
+                f"textbook.{step} failed on the fixture site:\n{result.stdout}{result.stderr}"
+            )
+    os.environ["TEXTBOOK_ROOT"] = str(site)
+
+
+def pytest_unconfigure(config: pytest.Config) -> None:
+    scratch = config.stash.get(_SCRATCH, None)
+    if scratch is not None:
+        os.environ.pop("TEXTBOOK_ROOT", None)
+        shutil.rmtree(scratch, ignore_errors=True)
 
 
 def pytest_sessionstart(session: pytest.Session) -> None:

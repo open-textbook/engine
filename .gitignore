@@ -10,11 +10,12 @@
 var/
 
 # Build output & caches
-site/
-dist/
-build/
+/site/
+/dist/
+/build/
 tools/dist/
 src/textbook/_version.py
+uv.lock
 *.egg-info/
 .venv/
 node_modules/

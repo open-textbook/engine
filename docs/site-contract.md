@@ -98,11 +98,28 @@ The module CLIs are unchanged:
 | Input | Default | Meaning |
 | --- | --- | --- |
 | `root` | `.` | site root, relative to the workspace |
-| `command` | `all` | `all`, or one command name |
+| `command` | `all` | a named command, below |
 
-`command: all` runs, in order: `plan`, `scaffold`, `booklet`, one `pipeline` build
-per book and profile in `collection.yaml`, `portal`, `search`, `verify`, `lint`.
-Any failure exits non-zero.
+`command` is one name from a fixed set (`textbook.action.COMMANDS`). Each runs its
+steps in order and stops at the first failure with a non-zero exit. An unknown name
+fails before any step runs.
+
+| Command | Steps |
+| --- | --- |
+| `all` | `plan`, `scaffold`, `booklet`, one `pipeline` build per book and profile in `collection.yaml`, `portal`, `search`, `verify`, `lint` |
+| `build` | `all` without `verify` and `lint`: the deployable `site/` and its search index |
+| `check` | `verify`, `lint`: the content gates only; writes nothing to `site/` |
+| `plan` | `plan` |
+| `scaffold` | `scaffold` |
+| `booklet` | `booklet` |
+| `pipeline` | one `pipeline` build per book and profile |
+| `portal` | `portal` |
+| `search` | `search` |
+| `verify` | `verify` |
+| `lint` | `lint` |
+
+A single step assumes the steps before it have run: `pipeline` on a checkout that
+has not been scaffolded reports the missing stub pages as broken links.
 
 ```yaml
 - uses: open-textbook/engine@v1

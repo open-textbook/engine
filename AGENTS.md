@@ -66,5 +66,6 @@ enhancements; the page must stay whole with scripting off.
 
 `tests/` holds the engine's own suite: config, hooks, verification, lint, plan, the
 asset overlay, root discovery and external references. Tests for a particular book's
-content live with that book's site, not here. Run `scripts/check.sh <site-root>` for
-the whole gate.
+content live with that book's site, not here. `python -m pytest tests` runs against
+`tests/fixtures/site`; `scripts/check.sh <site-root>` runs the whole gate against a
+real site.

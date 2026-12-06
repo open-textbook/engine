@@ -1,0 +1,33 @@
+meta:
+  title: Fixture Physics — formulae
+  note: >-
+    The Fixture Board issues one booklet, and every item in it is given.
+  provenance:
+    board: "Fixture Board, Formulae, issue 1"
+  basis: >-
+    The booklet is issued to every candidate.
+  boards:
+    board:
+      name: Board
+      code: Fixture Board
+  groups:
+    given: Printed in the booklet issued to every candidate.
+    know: Not given; you must recall it.
+sections:
+  - id: motion
+    title: Motion
+    items:
+      - id: speed
+        name: Speed
+        latex: v = \frac{s}{t}
+        provision:
+          board: given
+        keywords: [speed, distance, time]
+      - id: acceleration-due-to-gravity
+        name: Acceleration due to gravity
+        latex: g = 9.8\ \text{m s}^{-2}
+        symbolic: false
+        why: 'A constant printed with its unit: a value to look up, not a relation between symbols.'
+        provision:
+          board: given
+        keywords: [gravity, g]

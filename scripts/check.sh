@@ -3,9 +3,10 @@
 #
 # Usage: scripts/check.sh [site-root]
 #
-# The default is TEXTBOOK_ROOT, then the current directory. Every command is the
-# installed package's module CLI, so this works for a site that depends on the
-# engine as a path or a git dependency.
+# The default is TEXTBOOK_ROOT, then the current directory. The build is the
+# action's own `all` command, so this gate and the Action cannot run different
+# steps. It works for a site that depends on the engine as a path or a git
+# dependency.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -22,32 +23,7 @@ export TEXTBOOK_ROOT="$ROOT"
 
 step() { printf '\n== %s ==\n' "$1"; }
 
-step "plan"
-"$PYTHON" -m textbook.plan --root "$ROOT"
-
-step "scaffold"
-"$PYTHON" -m textbook.scaffold --root "$ROOT"
-
-step "booklet"
-"$PYTHON" -m textbook.booklet --root "$ROOT"
-
-step "pipeline"
-while read -r -a build; do
-  [ "${#build[@]}" -gt 0 ] || continue
-  "$PYTHON" -m textbook.pipeline --root "$ROOT" "${build[@]}"
-done < <("$PYTHON" -m textbook.plan --root "$ROOT" --configs)
-
-step "portal"
-"$PYTHON" -m textbook.portal --root "$ROOT"
-
-step "search"
-"$PYTHON" -m textbook.search --root "$ROOT"
-
-step "verify"
-"$PYTHON" -m textbook.verify --root "$ROOT"
-
-step "lint"
-"$PYTHON" -m textbook.lint --root "$ROOT"
+"$PYTHON" -m textbook.action --root "$ROOT" --command all
 
 if "$PYTHON" -c 'import pytest' >/dev/null 2>&1; then
   step "tests"

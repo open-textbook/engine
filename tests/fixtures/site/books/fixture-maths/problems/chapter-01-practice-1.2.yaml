@@ -1,0 +1,16 @@
+chapter: 1
+symbols:
+  x: {real: true}
+problems:
+  - id: p1-roots
+    section: "1.2"
+    tier: H
+    refs: [N2]
+    statement: 'Solve $x^2 - 5x + 6 = 0$.'
+    answer_label: 'Both roots'
+    check:
+      kind: solve
+      equation: "x**2 - 5*x + 6 = 0"
+      variable: x
+      answer: ["2", "3"]
+    answer_text: '$x^2 - 5x + 6 = (x - 2)(x - 3)$, so $x = 2$ or $x = 3$.'

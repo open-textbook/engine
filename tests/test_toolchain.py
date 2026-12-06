@@ -13,9 +13,9 @@ import shutil
 
 import pytest
 
-from textbook.book import repo_root
+from textbook.roots import engine_root
 
-ROOT = repo_root()
+ROOT = engine_root()
 
 
 def test_the_maths_renderer_is_available():

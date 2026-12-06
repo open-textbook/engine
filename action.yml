@@ -5,7 +5,12 @@ inputs:
     description: Site root holding collection.yaml, relative to the workspace.
     default: "."
   command:
-    description: all, or one of plan, scaffold, booklet, pipeline, portal, search, verify, lint.
+    description: >-
+      A named command. `all` runs plan, scaffold, booklet, one pipeline build per
+      book and profile, portal, search, verify and lint. `build` stops before
+      verify and lint. `check` runs verify and lint only. Each step is also a
+      command of its own: `plan`, `scaffold`, `booklet`, `pipeline`, `portal`,
+      `search`, `verify`, `lint`. An unknown name fails the step.
     default: "all"
 runs:
   using: docker

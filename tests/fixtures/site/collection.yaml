@@ -1,0 +1,30 @@
+title: Fixture Collection
+description: The smallest site the engine's own tests build.
+licence:
+  name: Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+base_url: https://fixture.example/
+default_theme: editorial
+themes: [editorial, clean]
+default_layout: matrix
+layouts:
+  - id: matrix
+    title: Matrix
+    description: Books sit in a grid.
+  - id: ledger
+    title: Ledger
+    description: Every book on one line.
+  - id: focus
+    title: Focus
+    description: One book per row.
+  - id: notebook
+    title: Notebook
+    description: Rounded cards.
+  - id: atlas
+    title: Atlas
+    description: Lists side by side.
+qualifications:
+  - id: Fixture
+    title: Fixture level
+    note: Two small books.
+    region: Nowhere · Any age
