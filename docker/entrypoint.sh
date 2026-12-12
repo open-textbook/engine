@@ -16,7 +16,7 @@ textbook-action \
 # for example) even though it can read it.
 owner=$(stat -c '%u:%g' "$WORKSPACE" 2>/dev/null || echo "")
 if [ -n "$owner" ]; then
-    for dir in site books; do
+    for dir in site books assets; do
         [ -d "$WORKSPACE/$dir" ] && chown -R "$owner" "$WORKSPACE/$dir" 2>/dev/null || true
     done
 fi
