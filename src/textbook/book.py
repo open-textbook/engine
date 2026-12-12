@@ -584,6 +584,11 @@ def default_layout() -> str:
 
 def validate_collection(collection: dict, root: Path) -> None:
     """Raise ``ValueError`` for a layout, region or companion the build cannot use."""
+    exclusive = collection.get("themes_exclusive", False)
+    if not isinstance(exclusive, bool):
+        raise ValueError("collection.yaml: `themes_exclusive` must be true or false")
+    if exclusive and not collection.get("themes"):
+        raise ValueError("collection.yaml: `themes_exclusive` needs a non-empty `themes` list")
     layouts = collection.get("layouts")
     if layouts is not None:
         if not isinstance(layouts, list) or not layouts:

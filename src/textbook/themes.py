@@ -26,6 +26,7 @@ import yaml
 from . import yamlio
 
 from .book import SCHEME_TOKENS
+from . import roots
 from .roots import engine_root
 
 THEMES_DIR = "themes"
@@ -216,17 +217,33 @@ def load_bundle(path: Path) -> Bundle:
     return bundle
 
 
+def _theme_directories(site: Path | None) -> tuple[str, ...]:
+    """The engine's ``themes/`` then the site's, so a site bundle with an engine id wins."""
+    if site is None:
+        try:
+            site = roots.root()
+        except roots.RootNotFound:
+            site = None
+    bases = [engine_root()] + ([site] if site is not None else [])
+    found = [str((base / THEMES_DIR).resolve()) for base in bases if (base / THEMES_DIR).is_dir()]
+    return tuple(dict.fromkeys(found))
+
+
 @lru_cache(maxsize=None)
-def _bundles(root: str) -> tuple[Bundle, ...]:
-    directory = Path(root) / THEMES_DIR
-    found = sorted(directory.glob("*.yaml"))
-    if not found:
-        raise FileNotFoundError(f"no theme bundles under {directory}")
-    return tuple(load_bundle(path) for path in found)
+def _bundles(directories: tuple[str, ...]) -> tuple[Bundle, ...]:
+    by_id: dict[str, Bundle] = {}
+    for directory in directories:
+        for path in sorted(Path(directory).glob("*.yaml")):
+            bundle = load_bundle(path)
+            by_id[bundle.id] = bundle
+    if not by_id:
+        raise FileNotFoundError(f"no theme bundles under {' or '.join(directories) or THEMES_DIR}")
+    return tuple(by_id[key] for key in sorted(by_id))
 
 
 def discover_bundles(root: Path | None = None) -> list[Bundle]:
-    return list(_bundles(str(root or engine_root())))
+    """Every bundle the engine and the site at ``root`` ship, by id."""
+    return list(_bundles(_theme_directories(root)))
 
 
 def ordered_bundles(root: Path | None = None) -> list[Bundle]:
@@ -234,12 +251,18 @@ def ordered_bundles(root: Path | None = None) -> list[Bundle]:
 
     collection.yaml names the order, because the menu is a reading choice and
     alphabetical order would put a palette nobody chose first. Anything not
-    listed follows, alphabetically.
+    listed follows, alphabetically, unless ``themes_exclusive`` is true.
     """
     from .book import load_collection
 
+    collection = load_collection(root)
     by_id = {bundle.id: bundle for bundle in discover_bundles(root)}
-    order = [str(theme_id) for theme_id in load_collection(root).get("themes", ())]
+    order = [str(theme_id) for theme_id in collection.get("themes", ())]
+    if collection.get("themes_exclusive"):
+        unknown = [theme_id for theme_id in order if theme_id not in by_id]
+        if unknown:
+            raise KeyError(f"collection.yaml: themes {unknown} match no bundle under {THEMES_DIR}/")
+        return [by_id[theme_id] for theme_id in order]
     listed = [by_id.pop(theme_id) for theme_id in order if theme_id in by_id]
     return listed + [by_id[key] for key in sorted(by_id)]
 
@@ -255,9 +278,12 @@ def default_bundle(root: Path | None = None) -> Bundle:
     from .book import load_collection
 
     wanted = str(load_collection(root).get("default_theme", "")).strip()
-    if wanted:
-        return bundle_by_id(wanted, root)
-    return discover_bundles(root)[0]
+    offered = ordered_bundles(root)
+    if not wanted:
+        return offered[0] if load_collection(root).get("themes_exclusive") else discover_bundles(root)[0]
+    if wanted not in {bundle.id for bundle in offered}:
+        raise KeyError(f"collection.yaml: default_theme {wanted!r} is not one of the offered themes")
+    return bundle_by_id(wanted, root)
 
 
 

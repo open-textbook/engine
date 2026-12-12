@@ -51,6 +51,21 @@ The figure loader (`assets/figures/figures.js`), the kernel runtimes and the
 `assets/figures/src/` tree are engine-owned; a site's `assets/figures/*.js` are its
 own shared figures, by filename slug.
 
+## Themes and layouts
+
+A site may add its own theme bundles in `themes/<id>.yaml`, in the same format as
+the engine's, and its own layouts as `assets/stylesheets/layouts/<id>.css` with a
+`<id>.svg` thumbnail. A site bundle with an engine bundle's id replaces it. Site
+bundles must pass the same contrast rules, so a palette that fails them fails the
+build.
+
+| Key in `collection.yaml` | Meaning |
+| --- | --- |
+| `themes` | Order of the theme menu; bundles not listed follow, by id |
+| `themes_exclusive` | `true` offers only the bundles in `themes`; an unknown id fails the build |
+| `default_theme` | Bundle a new reader starts on; must be on offer. Defaults to the first listed bundle when `themes_exclusive` is set |
+| `layouts`, `default_layout` | Layouts the Settings dialog offers (id, title, description), and the starting one |
+
 ## Cross-repository references
 
 A site that does not hold the proof book or the class map declares where they are:
