@@ -8,7 +8,7 @@ its books; this repository supplies everything they build with.
 | Path | Role |
 |---|---|
 | `src/textbook/` | Pipeline, hooks, scaffold, lint, booklet builder, verifier, portal |
-| `assets/` | Core CSS, the figure kit (`assets/figures/src/` → `assets/figures/`), settings/offline/search/booklet runtimes |
+| `assets/` | Core CSS, the figure kit (`assets/figures/src/` → `assets/figures/`), settings/offline/search/booklet runtimes, the docs runtimes (`assets/docs/`: tabs, steps, copy, diagrams) |
 | `themes/` | Light/dark theme bundles (`*.yaml` → generated `assets/stylesheets/themes.css`) |
 | `assets/stylesheets/layouts/` | Layouts: geometry only, over one DOM |
 | `tools/` | TypeScript audit and verification CLI (`tools/src/` → `tools/dist/cli.js`) |

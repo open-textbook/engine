@@ -4,6 +4,7 @@
   "type": "module",
   "description": "Build-time tooling for the open-textbook engine",
   "devDependencies": {
+    "@mermaid-js/tiny": "12.4.1",
     "@types/node": "^26.6.6",
     "katex": "0.19.1",
     "pagefind": "1.6.0",

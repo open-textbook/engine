@@ -17,7 +17,10 @@ from .verify import verify_bank
 
 
 def default_paths() -> list[str]:
-    return [str(book.banks) for book in discover_books()]
+    """Every book's banks; a book that declares no oracle and has no banks has none."""
+    return [
+        str(book.banks) for book in discover_books() if book.oracles or book.banks.is_dir()
+    ]
 
 
 def banks_from(paths: list[str]) -> list[Path]:

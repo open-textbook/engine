@@ -126,7 +126,7 @@ def card_stats(book: books.Book) -> str:
     """The counts a card states, measured from the book."""
     if book.proofs:
         return plural(len(book.proofs), "proof")
-    if book.qualification == books.REFERENCE:
+    if book.qualification == books.REFERENCE or not book.chapters:
         facts = [plural(len(book.pages), "page")]
         methods = method_count(book)
         if methods:
@@ -216,7 +216,8 @@ def eyebrow(all_books: list[books.Book], external: list[books.ExternalBook]) -> 
     counts = [plural(len(all_books), "book")] if all_books or not external else []
     if external:
         counts.append(plural(len(external), "site"))
-    return html.escape(" · ".join(["Open.Textbook", *counts]))
+    brand = ["Open.Textbook"] if legal.imprint() else []
+    return html.escape(" · ".join([*brand, *counts]))
 
 
 def companion(slug: str, data: dict) -> str:
@@ -256,8 +257,8 @@ def bands_html(
         if not members:
             continue
         entry = declared.get(qualification, {})
-        slug = books.band_slug(qualification)
-        title = html.escape(entry.get("title", qualification))
+        slug = books.band_slug(qualification) or "books"
+        title = html.escape(entry.get("title", qualification) or "Books")
         out.append(f'<section class="band" id="band-{slug}" aria-labelledby="band-{slug}-title">')
         out.append('  <header class="band__head">')
         out.append(f'    <h2 class="band__title" id="band-{slug}-title">{title}</h2>')
@@ -500,7 +501,7 @@ def manifest() -> str:
     collection = books.load_collection()
     data = {
         "name": str(collection.get("title", "Textbooks")),
-        "short_name": "Textbooks",
+        "short_name": str(collection.get("short_name") or "Textbooks"),
         "description": str(collection.get("description", "")),
         "lang": "en-GB",
         "dir": "ltr",
@@ -603,20 +604,36 @@ document.body.setAttribute(
 
 def footer() -> str:
     """The landing page's footer, shared with the legal pages. The legal links are
-    root-absolute, because the same footer is used at two depths.
+    root-absolute, because the same footer is used at two depths. Without the
+    imprint there are no legal pages and no claim about checked answers, so the
+    footer keeps only a reporting link the collection itself names.
     """
-    return f"""<footer class="footer">
-  <div class="wrap">
+    contact = legal.contact_url()
+    report = (
+        f'\n      <a href="{html.escape(contact, quote=True)}">Report a mistake</a>'
+        if contact
+        else ""
+    )
+    if legal.imprint():
+        claim = """
     <p>
       The questions and answers in every <strong>Practise</strong> set are printed
       from one checked source. A computer checks the algebra; worked examples and
       proofs are written by hand.
-    </p>
-    <nav class="footer__links" aria-label="About this site">
-      <a href="/terms/">Terms of use</a>
-      <a href="/acknowledgements/">Acknowledgements</a>
-      <a href="{html.escape(legal.contact_url(), quote=True)}">Report a mistake</a>
-    </nav>
+    </p>"""
+        links = (
+            '\n      <a href="/terms/">Terms of use</a>'
+            '\n      <a href="/acknowledgements/">Acknowledgements</a>'
+        )
+    else:
+        claim, links = "", ""
+    nav = (
+        f'\n    <nav class="footer__links" aria-label="About this site">{links}{report}\n    </nav>'
+        if links or report
+        else ""
+    )
+    return f"""<footer class="footer">
+  <div class="wrap">{claim}{nav}
     <p class="footer__fine">Built {date.today().year} · static, no account, nothing to install.</p>
   </div>
 </footer>"""
@@ -656,8 +673,19 @@ def legal_page(slug: str) -> str:
 
 
 def root_page_slugs() -> tuple[str, ...]:
-    """The root pages the portal owns, for the build's link checker."""
-    return tuple(LEGAL_PAGES)
+    """The root pages the portal owns, for the build's link checker: the legal
+    pages, which only a collection under the imprint publishes.
+    """
+    return tuple(LEGAL_PAGES) if legal.imprint() else ()
+
+
+DEFAULT_SEARCH_PLACEHOLDER = "Fractions, momentum, the chain rule"
+
+
+def search_placeholder() -> str:
+    """Example queries for the collection search, from ``collection.yaml`` if set."""
+    value = books.load_collection().get("search_placeholder")
+    return value.strip() if isinstance(value, str) and value.strip() else DEFAULT_SEARCH_PLACEHOLDER
 
 
 def search_block() -> str:
@@ -679,7 +707,7 @@ def search_block() -> str:
   <search class="tb-search tb-search--portal" data-search hidden>
     <label class="tb-search__label" for="portal-search">Search all books</label>
     <input class="tb-search__input" id="portal-search" type="search"
-           data-search-input placeholder="Fractions, momentum, the chain rule"
+           data-search-input placeholder="{html.escape(search_placeholder(), quote=True)}"
            role="combobox" aria-autocomplete="list" aria-expanded="false"
            aria-controls="portal-search-results"
            aria-describedby="portal-search-hint"
@@ -844,7 +872,10 @@ def main() -> int:
     site().mkdir(parents=True, exist_ok=True)
     (site() / "index.html").write_text(render(), encoding="utf-8")
     (site() / "404.html").write_text(not_found(), encoding="utf-8")
-    for slug in root_page_slugs():
+    for slug in LEGAL_PAGES:
+        if slug not in root_page_slugs():
+            shutil.rmtree(site() / slug, ignore_errors=True)
+            continue
         page = site() / slug / "index.html"
         page.parent.mkdir(parents=True, exist_ok=True)
         page.write_text(legal_page(slug), encoding="utf-8")
@@ -883,8 +914,8 @@ def main() -> int:
     print(
         "wrote the deployment root: index.html, 404.html, _headers, "
         f"robots.txt, {sitemap}version.json, manifest.webmanifest, sw.js, "
-        "terms/, acknowledgements/ "
-        f"({len(all_books)} books, {len(external)} sites, {label})"
+        + "".join(f"{slug}/, " for slug in root_page_slugs())
+        + f"({len(all_books)} books, {len(external)} sites, {label})"
     )
     return 0
 

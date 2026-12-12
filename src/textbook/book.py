@@ -147,6 +147,7 @@ class Book:
     section_pages: tuple[str, ...] = ()
 
     section_page_label: str = ""
+    lint_allow: tuple[str, ...] = ()
 
     @property
     def docs(self) -> Path:
@@ -225,12 +226,42 @@ class Book:
         its sidebar comes from here. Not the `proofs` registry, which exists so the
         `:::prove` directive can link; this one exists so a work has a sidebar.
         """
-        entries = self.curriculum_data.get("pages") or []
         return [
-            entry
-            for entry in entries
-            if isinstance(entry, dict) and entry.get("path") and entry.get("title")
+            page
+            for entry in self.page_entries
+            for page in (entry["pages"] if "part" in entry else [entry])
         ]
+
+    @property
+    def page_entries(self) -> list[dict]:
+        """`pages` as written: each entry a page (`title`, `path`) or a part (`part`,
+        `pages`), which the sidebar shows as a group. Reading order is the flattened
+        order. A part with no title or no pages, or a page in a part without a title
+        or a path, is an error: the sidebar would have nothing to show for it.
+        """
+        entries = self.curriculum_data.get("pages") or []
+        out: list[dict] = []
+        for entry in entries:
+            if isinstance(entry, dict) and "part" in entry:
+                title = " ".join(str(entry.get("part") or "").split())
+                children = entry.get("pages")
+                if not title or not isinstance(children, list) or not children:
+                    raise ValueError(
+                        f"{self.id}: a part needs a `part` title and a non-empty `pages` "
+                        f"list: {entry!r}"
+                    )
+                pages = []
+                for child in children:
+                    if not (isinstance(child, dict) and child.get("path") and child.get("title")):
+                        raise ValueError(
+                            f"{self.id}: part {title!r} lists a page without a title and "
+                            f"a path: {child!r}"
+                        )
+                    pages.append(child)
+                out.append({"part": title, "pages": pages})
+            elif isinstance(entry, dict) and entry.get("path") and entry.get("title"):
+                out.append(entry)
+        return out
 
     @property
     def proofs(self) -> list[dict]:
@@ -397,6 +428,7 @@ def load_book(path: Path) -> Book:
         sources_name=data.get("sources", "sources.yaml"),
         section_pages=tuple(data.get("section_pages", ())),
         section_page_label=str(data.get("section_page_label", "")).strip(),
+        lint_allow=tuple(str(category) for category in data.get("lint_allow", ()) or ()),
     )
 
 
@@ -584,6 +616,13 @@ def validate_collection(collection: dict, root: Path) -> None:
     elif "default_layout" in collection:
         raise ValueError("collection.yaml: `default_layout` needs `layouts`")
 
+    for key in ("imprint",):
+        if key in collection and not isinstance(collection[key], bool):
+            raise ValueError(f"collection.yaml: `{key}` must be true or false")
+    for key in ("sources_root", "adr_dir", "adr_base_url", "search_placeholder", "short_name"):
+        value = collection.get(key)
+        if value is not None and not (isinstance(value, str) and value.strip()):
+            raise ValueError(f"collection.yaml: `{key}` must be a non-empty string")
     external = parse_external_books(collection["books"]) if "books" in collection else []
     reserved = frozenset({EXTERNAL_BAND} if external else ())
     validate_qualifications(collection.get("qualifications", ()), root, reserved)
@@ -596,7 +635,7 @@ def validate_qualifications(
     each companion resolves.
     """
     built = [load_book(path) for path in sorted((root / BOOKS_DIR).glob("*/book.yaml"))]
-    with_books = {book.qualification for book in built}
+    with_books = {book.qualification for book in built if book.qualification}
     slugs: dict[str, str] = {}
     for name in [q.get("id") for q in qualifications] + sorted(with_books):
         if not (isinstance(name, str) and name.strip()):

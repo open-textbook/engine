@@ -17,19 +17,29 @@ Order matters:
    ``contents`` expands ``:::contents`` into a list of the page's own headings, which is
    why it runs on rendered HTML rather than markdown — the ids are there;
 10. ``systems`` expands ``:::systems`` into the system → class index;
-11. ``callouts`` promotes ``> **Watch out.**`` and ``> **Check.**`` blockquotes
+11. ``code`` sets every fenced block aside as finished HTML: highlighted, with a copy
+    control, or a diagram for ``mermaid``; from here on no hook reads code as prose;
+12. ``sources`` expands ``:::source`` into a captioned listing read from the sources
+    root, and ``adr`` expands ``:::adr`` into a decision-record citation, both set
+    aside like code;
+13. ``containers`` expands ``:::tabs``, ``:::steps``, ``:::why``, ``:::check`` and
+    ``:::faq`` into ``md_in_html`` wrappers, after the hooks above so a listing can
+    never open or close one, and before ``callouts`` so a callout may sit inside one;
+14. ``callouts`` promotes ``> **Watch out.**`` and ``> **Check.**`` blockquotes
     into ``<aside class="callout ...">`` blocks while leaving every other
     blockquote untouched;
-12. ``examples`` wraps each ``**Example N.**`` and its working in
+15. ``examples`` wraps each ``**Example N.**`` and its working in
     ``<section class="worked-example">``, after ``callouts`` so a callout ends one;
-13. ``mathlt`` writes ``<`` inside maths as ``\\lt``, last of the markdown hooks, so no
+16. ``mathlt`` writes ``<`` inside maths as ``\\lt``, last of the markdown hooks, so no
     ``<x`` reaches ``md_in_html`` looking like a tag;
-14. ``maths`` renders the ``$...$`` those hooks emitted — last, because it runs
+17. ``maths`` renders the ``$...$`` those hooks emitted — last, because it runs
     on rendered HTML rather than markdown.
 
 ``on_page_content``, in order: ``contents`` (it reads the headings while they still
 carry their LaTeX), then ``opener`` (the chapter opener's kicker and pull quote, on
-a chapter's own page), then ``maths``. The opener's *action* link is added by the
+a chapter's own page), then ``maths``, then ``_stash`` puts the set-aside markup
+back (after maths, so no listing is read as maths), then ``runtime`` adds the page
+scripts the restored markup needs. The opener's *action* link is added by the
 pipeline, which owns the reading order it comes from.
 
 The reader-preference script is not a hook: ``prefs.snippet`` generates it and
@@ -40,8 +50,12 @@ implementation.
 from __future__ import annotations
 
 from . import (
+    _stash,
+    adr,
     callouts,
     classes,
+    code,
+    containers,
     contents,
     deeper,
     disclaimer,
@@ -52,6 +66,8 @@ from . import (
     opener,
     problems,
     proofs,
+    runtime,
+    sources,
     systems,
     tier,
     toc,
@@ -71,6 +87,10 @@ MARKDOWN_HOOKS = (
     deeper,
     problems,
     systems,
+    code,
+    sources,
+    adr,
+    containers,
     callouts,
     examples,
     mathlt,
@@ -86,4 +106,6 @@ def on_page_markdown(markdown, page, config):
 def on_page_content(content, page, config):
     content = contents.on_page_content(content, page, config)
     content = opener.on_page_content(content, page, config)
-    return maths.on_page_content(content, page, config)
+    content = maths.on_page_content(content, page, config)
+    content = _stash.on_page_content(content, page, config)
+    return runtime.on_page_content(content, page, config)

@@ -12,6 +12,8 @@ dependencies = [
     # imports and lets it be installed on its own.
     "markdown>=3.11.3",
     "pymdown-extensions>=10.2",
+    # Highlights fenced code and `:::source` listings at build time.
+    "Pygments>=2.19",
     "antlr4-python3-runtime==4.11",
 ]
 

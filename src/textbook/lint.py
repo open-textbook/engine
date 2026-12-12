@@ -28,6 +28,8 @@ INLINE_MATH = re.compile(r"\$[^$\n]+\$")
 CODE_SPAN = re.compile(r"`[^`]+`")
 LINK_URL = re.compile(r"\]\([^)]+\)")
 HTML_TAG = re.compile(r"</?[A-Za-z][^>\n]*>")
+DIRECTIVE_NAME = re.compile(r"^(\s*)(?::::[ \t]*[a-z-]+|::[a-z]+|\?\?)(?=\s|$)")
+LINE_DIRECTIVE = re.compile(r"^\s*:::[ \t]*(?:source|adr)\b.*$")
 
 
 def prose_lines(text: str):
@@ -40,7 +42,9 @@ def prose_lines(text: str):
     text = FENCE.sub(lambda m: "\n" * m.group(0).count("\n"), text)
     text = DISPLAY_MATH.sub(lambda m: "\x00" + "\n" * m.group(0).count("\n"), text)
     for number, line in enumerate(text.splitlines(), 1):
-        stripped = INLINE_MATH.sub("\x00", line)
+        stripped = LINE_DIRECTIVE.sub("\x00", line)
+        stripped = DIRECTIVE_NAME.sub(lambda m: m.group(1) + "\x00", stripped)
+        stripped = INLINE_MATH.sub("\x00", stripped)
         stripped = CODE_SPAN.sub("\x00", stripped)
         stripped = LINK_URL.sub("]", stripped)
         stripped = HTML_TAG.sub("\x00", stripped)
@@ -63,7 +67,7 @@ def prose_paragraphs(text: str):
     start = 0
     in_list = False
     text = FRONT_MATTER.sub(lambda m: "\n" * m.group(0).count("\n"), text)
-    for number, _raw, stripped in prose_lines(text):
+    for number, raw, stripped in prose_lines(text):
         body = stripped.strip()
         if not body or body == "\x00":
             if buffer:
@@ -71,7 +75,7 @@ def prose_paragraphs(text: str):
                 buffer = []
             in_list = False
             continue
-        if STRUCTURAL.match(stripped) or LIST_ITEM.match(stripped):
+        if STRUCTURAL.match(stripped) or DIRECTIVE_NAME.match(raw) or LIST_ITEM.match(stripped):
             if buffer:
                 yield start, " ".join(buffer)
                 buffer = []
@@ -139,7 +143,7 @@ def lists_without_a_blank_line(text: str):
                 continue
             previous = lines[index - 1] if index else ""
             if previous.strip() and not previous.lstrip().startswith(
-                ("#", "|", "```", ":::", "<")
+                ("#", "|", "```", "::", "??", "<")
             ):
                 offences.append(index + 1)
             in_list = True
@@ -570,6 +574,8 @@ def lint(book: books.Book, fix: bool, findings: Counter, examples: dict) -> tupl
     practise = directory.get("problems")
 
     def note(category: str, where: str) -> None:
+        if category in book.lint_allow:
+            return
         findings[category] += 1
         examples.setdefault(category, [])
         if len(examples[category]) < 5:

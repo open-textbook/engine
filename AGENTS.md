@@ -51,6 +51,11 @@ wheel's `_engine` data, or the source checkout. Never derive either from
   `mount(el)`.
 - `:::prove` and `:::class` emit plain links. They read the local registry, then
   `collection.yaml → external_refs`.
+- `hooks/code.py`, `sources.py` and `adr.py` set finished HTML aside through
+  `hooks/_stash.py`; it is restored after `maths`, so no listing is read as maths or
+  Markdown. `hooks/containers.py` runs after them, so a listing cannot open or close a
+  container. `hooks/runtime.py` adds `assets/docs/*.js` only to pages that need them.
+  Source and record paths come from `config.reference_paths()`.
 - `hooks/contents.py`: a page with more than five `h2`s gets a contents nav after
   its first paragraph; place it with `:::contents`, opt out with `:::no-contents`.
   `:::method-index` builds a letter-grouped `<details>` index from the page's own
