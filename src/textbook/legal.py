@@ -43,10 +43,26 @@ DEFAULT_CODE_LICENCE = {
 }
 
 
+def imprint() -> bool:
+    """Whether the collection publishes under the Open.Textbook imprint.
+
+    ``collection.yaml → imprint: false`` is a site that is not part of the project:
+    it gets no terms or acknowledgements pages, no "who made it", no disclaimer and
+    no project issue tracker, and says only what its own configuration says.
+    """
+    return books.load_collection().get("imprint", True) is not False
+
+
 def contact_url() -> str:
-    """Where a reader reports a mistake, from ``collection.yaml`` if it says."""
+    """Where a reader reports a mistake, from ``collection.yaml`` if it says.
+
+    Without the imprint there is no project tracker to fall back to, so the answer
+    is the empty string unless the collection names one.
+    """
     value = books.load_collection().get("contact_url")
-    return value if isinstance(value, str) and value else DEFAULT_CONTACT_URL
+    if isinstance(value, str) and value:
+        return value
+    return DEFAULT_CONTACT_URL if imprint() else ""
 
 
 def _licence_entry(key: str, default: dict[str, str] | None = None) -> dict[str, str]:
@@ -411,6 +427,18 @@ SOFTWARE: tuple[tuple[str, str, str, str], ...] = (
         "https://facelessuser.github.io/pymdown-extensions/",
         "MIT",
         "provides the maths delimiters used on every page",
+    ),
+    (
+        "Pygments",
+        "https://pygments.org/",
+        "BSD-2-Clause",
+        "highlights the code listings when the book is built",
+    ),
+    (
+        "Mermaid",
+        "https://mermaid.js.org/",
+        "MIT",
+        "draws the diagrams in the reader's browser",
     ),
     (
         "PyYAML",

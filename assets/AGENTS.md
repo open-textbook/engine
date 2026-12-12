@@ -78,6 +78,9 @@ language (`field`, `line`, `plane`, `estimate`, each above a trace).
   outrank every bundle; `tests/test_themes.py` enforces it).
 - `assets/stylesheets/themes.css` is generated from `themes/*.yaml`; a book's
   `docs/assets/stylesheets/book.css` carries only its tint, `book-local.css` its components.
+- `assets/docs/docs.js` (tabs, steps, copy) and `assets/docs/diagrams.js` (Mermaid) only
+  enhance markup that is whole without them; `diagrams.js` fetches the pinned
+  `mermaid.tiny.js` the build copies beside it, never a CDN.
 - `assets/figures/figures.js` is the loader, `assets/booklet/booklet.js` the booklet widget,
   `assets/settings/settings.js` the only writer of preference keys. `assets/sw.js` is a
   deliberate exception to the no-JS rule.

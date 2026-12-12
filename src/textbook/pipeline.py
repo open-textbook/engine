@@ -38,6 +38,7 @@ from . import roots
 from . import scaffold
 from . import search
 from . import themes
+from . import vendor
 from .frontmatter import FrontMatterError
 from .frontmatter import read as read_page
 from . import hooks
@@ -257,6 +258,15 @@ SEARCH_KINDS: dict[str, str] = {
 }
 
 
+FIRST_HEADING = re.compile(r"^#[ \t]+(.+?)[ \t#]*$", re.M)
+
+
+def heading_title(body: str) -> str:
+    """A page's first ``# `` heading, the title of a page with no front matter."""
+    match = FIRST_HEADING.search(body)
+    return match.group(1).strip() if match else ""
+
+
 def split_title_kind(title: str) -> tuple[str, str]:
     """The title without its authored kind, and that kind if it had one."""
     parts = TITLE_KIND.match(title.strip())
@@ -424,7 +434,7 @@ def nav_for(book: books.Book, included_tiers: frozenset[str]) -> list:
         proofs=book.proofs,
         page_kinds=book.section_page_kinds,
         deepers=book.deeper_pages,
-        pages=book.pages,
+        pages=book.page_entries,
         section_page_label=book.section_page_label,
     )
 
@@ -490,7 +500,7 @@ def pager_for(paths: list[str], book: books.Book) -> dict[str, tuple[dict | None
     list. Titles come from the page's own front matter: the nav's leaf titles are
     the page *kind* ("Learn"), which says nothing about where the link goes.
     """
-    reference = book.qualification == books.REFERENCE
+    reference = book.qualification == books.REFERENCE or not book.chapters
     deeper = {page["path"] for page in book.deeper_pages}
     ordered = [
         p for p in paths if p not in deeper and not p.startswith("Glossary/")
@@ -502,10 +512,12 @@ def pager_for(paths: list[str], book: books.Book) -> dict[str, tuple[dict | None
         title = ""
         if source.exists():
             try:
-                meta, _ = read_page(source)
-                title = str((meta or {}).get("title") or "").strip()
+                meta, body = read_page(source)
+                title = str((meta or {}).get("title") or "").strip() or heading_title(body)
             except FrontMatterError:
                 title = ""
+        if not title and md_path == scaffold.COLOPHON_FILE:
+            title = scaffold.COLOPHON_TITLE
         if not title:
             title = "Contents" if md_path == "index.md" else md_path.rsplit(".", 1)[0]
         titles[md_path] = title
@@ -592,13 +604,18 @@ def make_page(md_path: str, url: str) -> SimpleNamespace:
 
 
 
-def rewrite_source_links(content: str) -> str:
+def rewrite_source_links(content: str, md_path: str = "") -> str:
     """Rewrite links to source ``.md`` paths as site URLs.
 
     Runs on rendered HTML, so it sees one shape of link whether the Markdown came
     from an author, from a hook or from raw HTML. Hrefs stay relative, matching the
-    source, because the output path mirrors the source path.
+    source. From an ``index.md`` page the output path mirrors the source path, so the
+    link maps directly. A page named ``part/page.md`` publishes one level deeper, at
+    ``part/page/``, so its relative link is resolved against the source directory and
+    re-expressed from the page's own URL.
     """
+    named = bool(md_path) and posixpath.basename(md_path) != "index.md"
+    page_url = url_for(md_path).rstrip("/") or "." if named else ""
 
     def repl(match: re.Match[str]) -> str:
         attr, target, frag = match.group(1), match.group(2), match.group(3) or ""
@@ -606,6 +623,12 @@ def rewrite_source_links(content: str) -> str:
         # An absolute URL ending in .md is not a source path.
         if decoded.startswith(("http://", "https://", "//", "mailto:", "data:")):
             return match.group(0)
+        if named and not decoded.startswith("/"):
+            source = posixpath.normpath(posixpath.join(posixpath.dirname(md_path), decoded))
+            if not source.startswith(".."):
+                target_url = url_for(source).rstrip("/") or "."
+                relative = posixpath.relpath(target_url, page_url)
+                return f'{attr}="{href(relative + "/")}{frag}"'
         return f'{attr}="{href(url_for(decoded))}{frag}"'
 
     return HTML_LINK.sub(repl, content)
@@ -733,6 +756,7 @@ def render_page(
     for, or the Foundation edition reads as a duplicate of the Higher one.
     """
     meta, body = read_page(book.docs / md_path)
+    title = str(meta.get("title") or heading_title(body) or md_path)
     url = url_for(md_path)
     page = make_page(md_path, url)
 
@@ -741,12 +765,11 @@ def render_page(
     content = markdown.markdown(body, extensions=EXTENSIONS, output_format="html5")
     content = hooks.on_page_content(content, page, config)
     content = split_page_kind(content)
-    content = wrap_tables(rewrite_source_links(content))
+    content = wrap_tables(rewrite_source_links(content, md_path))
     prefix = prefix_for(url)
     if hooks.opener.is_chapter_index(md_path):
         content = hooks.opener.add_action(content, pager[1], prefix)
 
-    title = str(meta.get("title") or md_path)
     trigger, dialog = settings
     booklet = booklet_widget(
         book,
@@ -1219,6 +1242,7 @@ def build(
     nav_render_cache: dict[tuple[int, str], str] = {}
     pager_map = pager_for(paths, book)
     page_bytes: dict[str, int] = {}
+    diagrams: list[str] = []
     for md_path in paths:
         source = book.docs / md_path
         if not source.exists():
@@ -1242,6 +1266,8 @@ def build(
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_text(rendered, encoding="utf-8")
         page_bytes["/" + entry.url] = len(rendered.encode("utf-8"))
+        if hooks.runtime.DIAGRAM_MARKER in rendered:
+            diagrams.append(md_path)
         result.pages.append(entry)
         if maths_failed:
             result.maths_errors.append(entry.url)
@@ -1249,6 +1275,17 @@ def build(
     result.assets = copy_assets(
         book, out, assets=assets, figures=figure_modules, pages=page_bytes
     )
+    if diagrams:
+        runtime = vendor.mermaid_runtime()
+        if runtime is None:
+            result.broken.append(
+                f"{', '.join(diagrams[:3])}: has a diagram, but the Mermaid runtime is not "
+                f"installed (npm install {vendor.MERMAID_PACKAGE})"
+            )
+        else:
+            result.assets.append(
+                _copy_file(runtime, out / "assets" / "docs" / runtime.name)
+            )
     (out / "404.html").write_text(portal.not_found(), encoding="utf-8")
     if xml := sitemap(book, profile, result.pages):
         (out / "sitemap.xml").write_text(xml, encoding="utf-8")

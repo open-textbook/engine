@@ -7,7 +7,8 @@ a site supplies, and how the two are combined.
 ## Site layout
 
 ```
-collection.yaml          # title, base_url, themes, layouts, qualifications, books (linked sites, below)
+collection.yaml          # title, base_url, themes, layouts, qualifications, books (linked sites, below);
+                         # optional keys under "A reference work"
 books/<id>/              # one directory per book
   book.yaml, curriculum.yaml, sources.yaml, docs/, problems/, booklet/
 assets/figures/*.js      # the site's own figures, by slug
@@ -104,6 +105,63 @@ Any other key, a missing or empty required field, an empty or multi-line
 `description`, a duplicate `id` or a `base_url` that is not `https://` fails every
 command that reads `collection.yaml`, naming the entry.
 With entries present, no qualification may take the band slug `sites`.
+
+## A reference work
+
+A book needs no qualification, curriculum, problem bank or tiers. A book whose
+`map.yaml` (its `curriculum:` file) declares `chapters: []` lists its pages under
+`pages:`, in reading order. An entry is a page or a part:
+
+```yaml
+pages:
+  - title: Start here
+    path: index.md
+  - part: The cluster
+    pages:
+      - title: Sites and environments
+        path: cluster/sites.md
+```
+
+The sidebar shows each part as a group; previous and next follow the flattened
+order. Listing `index.md` replaces the automatic Home entry. `meta.what_it_is` is
+the About page's first section. `oracles: []` with no `problems/` directory skips
+verification, and `book.yaml → lint_allow` lists lint categories the book's own
+voice permits (for example `voice:contraction`).
+
+These `collection.yaml` keys are optional:
+
+| Key | Meaning |
+| --- | --- |
+| `imprint: false` | not an Open.Textbook site: no terms or acknowledgements pages, no "who made it", no disclaimer, no project tracker |
+| `contact_url` | where "Report a mistake" points; without the imprint there is no default |
+| `licence` | absent means the About page states none |
+| `sources_root` | directory `:::source` reads from, relative to the site root; `TEXTBOOK_SOURCES_ROOT` overrides it |
+| `adr_dir` | directory of `NNNN-*.md` decision records, relative to the site root, else to the sources root |
+| `adr_base_url` | where a cited record links: base plus the file stem and `/`, or a template with `{number}`, `{stem}`, `{file}`; unset means a plain citation |
+| `search_placeholder`, `short_name` | the landing search's example queries and the web manifest's short name |
+
+## Documentation directives
+
+Containers open with `:::name` at the start of a line and close at a line that is
+exactly `:::`. They do not nest; fenced code, `:::source`, `:::adr`, lists and
+tables may sit inside any of them.
+
+| Directive | Renders |
+| --- | --- |
+| `:::tabs Title` / `::tab Label` / `:::` | tabs; without script, stacked labelled sections |
+| `:::steps Title` / `::step Label` / `:::` | a numbered overview of every stage, one stage shown, previous and next |
+| `:::why Title` … `:::` | a justification behind a disclosure |
+| `:::check Question` … `:::` | the question, and the answer behind "Show answer" |
+| `:::faq` with `?? Question` entries … `:::` | one disclosure per question |
+| `:::source <repo>/<path> [from="…" to="…"] [lines=a-b] [lang=…] [title="…"]` | a highlighted listing captioned `repo · path · La-Lb`, with a copy control |
+| `:::adr NNNN` | `ADR-NNNN: <the record's H1>`, linked when `adr_base_url` is set |
+
+A fenced block with a language is highlighted at build time; a ```` ```mermaid ````
+block is a diagram drawn in the browser by the pinned Mermaid build
+(`@mermaid-js/tiny`, installed with `npm install` or present in the image), its
+source text being the content without script. A missing file or marker, a bad
+range, an unknown record, malformed container structure or a diagram without the
+Mermaid build fails the build.
 
 ## Booklet data
 

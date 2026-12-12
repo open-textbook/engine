@@ -1481,4 +1481,467 @@
   .nb-js .md-typeset .nb-js-fallback {
     display: none;
   }
+
+  /* Documentation components: code listings, tabs, steps, disclosures, decision
+   * citations and diagrams. Every colour is a theme token, so each reads in every
+   * bundle and both schemes. Each component is whole without its runtime
+   * (`assets/docs/docs.js`): tabs and steps are stacked labelled sections until it
+   * adds `.is-enhanced`, and the copy control stays `hidden`. */
+
+  .md-typeset .tb-code {
+    margin: 1.1rem 0;
+  }
+
+  .md-typeset .tb-code .tb-code__pre {
+    margin: 0;
+    padding-inline-end: 3rem;
+  }
+
+  .md-typeset .tb-code__body {
+    position: relative;
+  }
+
+  .md-typeset .tb-code__caption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.2rem 0.6rem;
+    margin: 0 0 0.3rem;
+    color: var(--tb-ink-soft);
+    font-size: 0.85rem;
+  }
+
+  .md-typeset .tb-code__title {
+    color: var(--tb-ink);
+    font-weight: 600;
+  }
+
+  .md-typeset .tb-code__source {
+    font-family: var(--tb-font-mono);
+    font-size: 0.8rem;
+    overflow-wrap: anywhere;
+  }
+
+  /* Token colours: Pygments' short classes, mapped onto the palette. Comments are
+   * italic as well as soft, so they never depend on colour alone. */
+  .md-typeset .tb-code__pre :is(.c, .c1, .cm, .cs, .ch, .cpf) {
+    color: var(--tb-ink-soft);
+    font-style: italic;
+  }
+  .md-typeset .tb-code__pre :is(.k, .kc, .kd, .kn, .kp, .kr, .kt, .ow, .nb, .bp) {
+    color: var(--tb-accent);
+  }
+  .md-typeset .tb-code__pre :is(.nt, .na, .nv, .vc, .vg, .vi, .nf, .fm, .nc, .nn, .nd) {
+    color: var(--tb-link);
+  }
+  .md-typeset .tb-code__pre :is(.s, .s1, .s2, .sa, .sb, .sc, .sd, .se, .sh, .si, .sx, .sr, .ss, .dl, .gi) {
+    color: var(--tb-fig-good);
+  }
+  .md-typeset .tb-code__pre :is(.m, .mb, .mf, .mh, .mi, .mo, .il, .gd) {
+    color: var(--tb-fig-warn);
+  }
+  .md-typeset .tb-code__pre :is(.gp, .go, .cp) {
+    color: var(--tb-ink-soft);
+  }
+  .md-typeset .tb-code__pre :is(.gh, .gu, .gs) {
+    font-weight: 600;
+  }
+
+  /* Copy control: in flow on touch screens, revealed on hover or focus where a
+   * pointer can hover. Hidden by opacity only, so it stays in the tab order. */
+  .md-typeset .tb-copy {
+    position: absolute;
+    inset-block-start: 0.35rem;
+    inset-inline-end: 0.35rem;
+  }
+
+  .md-typeset .tb-copy[hidden] {
+    display: none;
+  }
+
+  .md-typeset .tb-copy__button {
+    display: inline-grid;
+    place-items: center;
+    min-inline-size: 2rem;
+    min-block-size: 2rem;
+    padding: 0.25rem;
+    border: 1px solid var(--tb-rule);
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--tb-code-bg) 92%, transparent);
+    color: var(--tb-ink-soft);
+    cursor: pointer;
+  }
+
+  .md-typeset .tb-copy__button:hover {
+    color: var(--tb-ink);
+  }
+
+  .md-typeset .tb-copy__button:focus-visible {
+    outline: 2px solid var(--tb-accent);
+    outline-offset: 2px;
+  }
+
+  .md-typeset .tb-copy__icon {
+    inline-size: 1rem;
+    block-size: 1rem;
+  }
+
+  .md-typeset .tb-copy__icon--done,
+  .md-typeset .tb-copy__button[data-copied] > .tb-copy__icon--copy {
+    display: none;
+  }
+
+  .md-typeset .tb-copy__button[data-copied] > .tb-copy__icon--done {
+    display: block;
+  }
+
+  .md-typeset .tb-copy__tip {
+    position: absolute;
+    inset-block-end: calc(100% + 0.3rem);
+    inset-inline-end: 0;
+    padding: 0.1rem 0.45rem;
+    border-radius: 3px;
+    background: var(--tb-ink);
+    color: var(--tb-paper);
+    font-size: 0.75rem;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s;
+  }
+
+  .md-typeset .tb-copy__tip:not(:empty) {
+    opacity: 1;
+  }
+
+  @media (hover: hover) {
+    .md-typeset .tb-code__body .tb-copy__button {
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+    .md-typeset .tb-code__body:hover .tb-copy__button,
+    .md-typeset .tb-code__body:focus-within .tb-copy__button,
+    .md-typeset .tb-copy__button[data-copied],
+    .md-typeset .tb-copy__button[data-failed] {
+      opacity: 1;
+    }
+  }
+
+  /* Tabs and steps. A panel carries no box of its own: `hidden="until-found"` keeps a
+   * hidden panel's box, so padding or a border there would draw an empty strip. */
+  .md-typeset .tb-tabs,
+  .md-typeset .tb-steps {
+    margin: 1.4rem 0;
+  }
+
+  .md-typeset .tb-tabs__title,
+  .md-typeset .tb-steps__title {
+    margin: 0 0 0.5rem;
+    color: var(--tb-ink);
+    font-weight: 600;
+  }
+
+  .md-typeset .tb-tabs__label,
+  .md-typeset .tb-steps__label {
+    margin: 1rem 0 0.5rem;
+    padding-block-end: 0.2rem;
+    border-block-end: 1px solid var(--tb-rule);
+    color: var(--tb-ink);
+    font-weight: 600;
+  }
+
+  .md-typeset .tb-tabs.is-enhanced .tb-tabs__label {
+    display: none;
+  }
+
+  .md-typeset .tb-steps.is-enhanced .tb-steps__label {
+    margin-top: 0;
+  }
+
+  .md-typeset .tb-steps__number {
+    color: var(--tb-ink-soft);
+    font-weight: 400;
+  }
+
+  .md-typeset .tb-tabs__list {
+    display: flex;
+    margin: 0 0 0.7rem;
+    border-block-end: 1px solid var(--tb-rule);
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .md-typeset .tb-tabs__tab {
+    position: relative;
+    flex: none;
+    min-block-size: 2.25rem;
+    padding: 0.45rem 0.85rem;
+    border: 0;
+    background: transparent;
+    color: var(--tb-ink-soft);
+    font: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+
+  .md-typeset .tb-tabs__tab:hover,
+  .md-typeset .tb-tabs__tab[aria-selected="true"] {
+    color: var(--tb-ink);
+  }
+
+  .md-typeset .tb-tabs__tab[aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    border-block-end: 3px solid var(--tb-accent);
+  }
+
+  .md-typeset .tb-tabs__tab:focus-visible,
+  .md-typeset .tb-steps__tab:focus-visible,
+  .md-typeset .tb-steps__move:focus-visible {
+    outline: 2px solid var(--tb-accent);
+    outline-offset: -2px;
+  }
+
+  .md-typeset .tb-tabs__panel:focus-visible,
+  .md-typeset .tb-steps__panel:focus-visible {
+    outline: 2px solid var(--tb-accent);
+    outline-offset: 4px;
+  }
+
+  /* The overview strip: every stage, numbered, always in view. Without the runtime
+   * its entries are links to the stacked sections below. */
+  .md-typeset .tb-steps__overview {
+    display: flex;
+    gap: 0.35rem;
+    margin: 0 0 0.9rem;
+    padding: 0;
+    list-style: none;
+    counter-reset: tb-step;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .md-typeset .tb-steps__stage {
+    flex: 1 1 0;
+    min-inline-size: 7rem;
+    margin: 0;
+    counter-increment: tb-step;
+  }
+
+  .md-typeset .tb-steps__link,
+  .md-typeset .tb-steps__tab {
+    display: flex;
+    align-items: baseline;
+    gap: 0.45rem;
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: 100%;
+    padding: 0.45rem 0.5rem;
+    border: 0;
+    border-block-start: 3px solid var(--tb-rule);
+    background: transparent;
+    color: var(--tb-ink-soft);
+    font: inherit;
+    font-size: 0.85rem;
+    text-align: start;
+    text-decoration: none;
+  }
+
+  .md-typeset .tb-steps__link::before {
+    content: counter(tb-step) ".";
+    font-weight: 600;
+  }
+
+  .md-typeset .tb-steps__tab {
+    cursor: pointer;
+  }
+
+  .md-typeset .tb-steps__count {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    min-inline-size: 1.5rem;
+    min-block-size: 1.5rem;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  .md-typeset .tb-steps__stage[data-done] > .tb-steps__tab,
+  .md-typeset .tb-steps__tab[aria-selected="true"] {
+    border-block-start-color: var(--tb-accent);
+    color: var(--tb-ink);
+  }
+
+  .md-typeset .tb-steps__tab[aria-selected="true"] .tb-steps__count {
+    border-color: var(--tb-accent);
+    background: var(--tb-accent);
+    color: var(--tb-accent-ink);
+  }
+
+  .md-typeset .tb-steps__nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-block-start: 0.9rem;
+  }
+
+  .md-typeset .tb-steps__move {
+    min-block-size: 2.25rem;
+    padding: 0.4rem 0.8rem;
+    border: 1px solid var(--tb-rule);
+    border-radius: var(--tb-radius);
+    background: transparent;
+    color: var(--tb-link);
+    font: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+
+  .md-typeset .tb-steps__move--next {
+    margin-inline-start: auto;
+  }
+
+  .md-typeset .tb-steps__move:disabled {
+    color: var(--tb-ink-lighter);
+    cursor: default;
+  }
+
+  /* Disclosures. Three kinds, told apart by shape as well as colour: a why is a
+   * framed note with an accent rule and a badge, a check is a dashed frame whose
+   * question is always visible, and a FAQ is a ruled list without frames. They open
+   * smoothly through the `details` rules above. */
+  .md-typeset details.tb-why {
+    border-inline-start: 3px solid var(--tb-accent);
+  }
+
+  .md-typeset details.tb-why > summary::before {
+    content: "Why";
+    content: "Why" / "";
+    margin-inline-end: 0.5rem;
+    padding: 0 0.35rem;
+    border: 1px solid var(--tb-accent);
+    border-radius: 3px;
+    color: var(--tb-accent);
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    vertical-align: 0.1em;
+  }
+
+  .md-typeset .tb-check {
+    box-sizing: border-box;
+    max-width: var(--tb-measure);
+    margin: 1.3rem 0;
+    padding: 0.7rem 0.95rem;
+    border: 1px dashed var(--tb-ink-lighter);
+    border-radius: var(--tb-radius);
+  }
+
+  .md-typeset .tb-check__question {
+    margin: 0 0 0.4rem;
+    color: var(--tb-ink);
+    font-weight: 600;
+  }
+
+  .md-typeset .tb-check__kind {
+    margin-inline-end: 0.4rem;
+    padding: 0 0.35rem;
+    border: 1px solid var(--tb-fig-good);
+    border-radius: 3px;
+    color: var(--tb-fig-good);
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    vertical-align: 0.1em;
+  }
+
+  .md-typeset details.tb-check__answer {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .md-typeset details.tb-check__answer > summary {
+    color: var(--tb-link);
+    font-weight: 400;
+  }
+
+  .md-typeset .tb-faq {
+    max-width: var(--tb-measure);
+    margin: 1rem 0 1.4rem;
+    border-block-start: 1px solid var(--tb-rule);
+  }
+
+  .md-typeset .tb-faq > details.tb-faq__item {
+    max-width: none;
+    margin: 0;
+    padding: 0.55rem 0.2rem;
+    border: 0;
+    border-block-end: 1px solid var(--tb-rule);
+    border-radius: 0;
+  }
+
+  .md-typeset .tb-adr {
+    font-size: 0.92rem;
+  }
+
+  .md-typeset .tb-adr__id {
+    font-family: var(--tb-font-mono);
+    font-size: 0.85em;
+  }
+
+  /* Diagrams: the drawing replaces the source text, which stays one click away. */
+  .md-typeset .tb-diagram {
+    margin: 1.3rem 0 0.3rem;
+  }
+
+  .md-typeset .tb-diagram__drawing {
+    overflow-x: auto;
+  }
+
+  .md-typeset .tb-diagram__drawing svg {
+    display: block;
+    max-inline-size: 100%;
+    block-size: auto;
+    margin-inline: auto;
+  }
+
+  .md-typeset .tb-diagram details.tb-diagram__text {
+    margin: 0.3rem 0 0;
+    padding: 0;
+    border: 0;
+    font-size: 0.85rem;
+  }
+
+  .md-typeset .tb-diagram details.tb-diagram__text > summary {
+    color: var(--tb-ink-soft);
+    font-weight: 400;
+  }
+
+  .md-typeset .tb-diagram + p:has(> em:only-child) {
+    margin-top: 0.2rem;
+    color: var(--tb-ink-soft);
+    font-size: 0.9rem;
+  }
+
+  /* Paper has no tabs: every panel prints under its own label. */
+  @media print {
+    .md-typeset .tb-tabs__list,
+    .md-typeset .tb-steps__overview,
+    .md-typeset .tb-steps__nav,
+    .md-typeset .tb-copy {
+      display: none;
+    }
+    .md-typeset .tb-tabs.is-enhanced .tb-tabs__label {
+      display: block;
+    }
+    .md-typeset .tb-tabs__panel,
+    .md-typeset .tb-steps__panel {
+      display: block;
+      content-visibility: visible;
+    }
+  }
 }

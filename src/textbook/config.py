@@ -14,6 +14,7 @@ hook works for any book and a test can drive it with a hand-written config.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 from . import book as books_module
@@ -113,6 +114,7 @@ def from_parts(docs_dir, *, book=None, profile=None, **extra_values) -> dict:
         "default_theme": default_bundle().id,
         "layouts": books_module.layout_ids(books_module.load_collection()),
         "default_layout": books_module.default_layout(),
+        **reference_paths(),
     }
     if book is not None:
         values.update(
@@ -127,6 +129,60 @@ def from_parts(docs_dir, *, book=None, profile=None, **extra_values) -> dict:
         )
     values.update(extra_values)
     return {"extra": values, "docs_dir": str(docs_dir)}
+
+
+SOURCES_ROOT_ENV = "TEXTBOOK_SOURCES_ROOT"
+
+
+def reference_paths() -> dict:
+    """Where ``:::source`` and ``:::adr`` read from, as the collection declares it.
+
+    ``sources_root`` is relative to the site root, and ``TEXTBOOK_SOURCES_ROOT``
+    overrides it, so a container or a CI job can mount the sources anywhere.
+    ``adr_dir`` is relative to the site root or, failing that, the sources root.
+    Every value is a string, empty when the collection does not declare it.
+    """
+    collection = books_module.load_collection()
+    site = repo_root()
+    override = os.environ.get(SOURCES_ROOT_ENV, "").strip()
+    declared = str(collection.get("sources_root") or "").strip()
+    sources = ""
+    if override:
+        sources = str(Path(override).expanduser().resolve())
+    elif declared:
+        sources = str((site / declared).resolve())
+    adr = str(collection.get("adr_dir") or "").strip()
+    adr_dir = ""
+    if adr:
+        candidates = [site / adr] + ([Path(sources) / adr] if sources else [])
+        found = next((c for c in candidates if c.is_dir()), candidates[-1])
+        adr_dir = str(found.resolve())
+    return {
+        "sources_root": sources,
+        "adr_dir": adr_dir,
+        "adr_base_url": str(collection.get("adr_base_url") or "").strip(),
+    }
+
+
+def sources_root(config) -> Path | None:
+    value = extra(config).get("sources_root")
+    if value is None:
+        value = reference_paths()["sources_root"]
+    return Path(value) if value else None
+
+
+def adr_dir(config) -> Path | None:
+    value = extra(config).get("adr_dir")
+    if value is None:
+        value = reference_paths()["adr_dir"]
+    return Path(value) if value else None
+
+
+def adr_base_url(config) -> str:
+    value = extra(config).get("adr_base_url")
+    if value is None:
+        value = reference_paths()["adr_base_url"]
+    return str(value or "")
 
 
 def curriculum_path(config) -> Path:
